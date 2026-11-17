@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  guardrails:
+    name: Privacy guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12.15"
+      - name: Reject private or generated files
+        run: python scripts/check_private_data.py --tracked
+      - name: Test privacy checker
+        run: python -m unittest discover -s scripts/tests -p "test_*.py"
+
+  backend:
+    name: Backend quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12.15"
+      - name: Install pinned uv
+        run: python -m pip install uv==0.13.8
+      - name: Sync locked dependencies
+        working-directory: apps/api
+        run: uv sync --locked --python 3.12
+      - name: Lint
+        working-directory: apps/api
+        run: uv run --locked ruff check .
+      - name: Check formatting
+        working-directory: apps/api
+        run: uv run --locked ruff format --check .
+      - name: Type-check
+        working-directory: apps/api
+        run: uv run --locked mypy
+      - name: Test
+        working-directory: apps/api
+        run: uv run --locked pytest
+
+  frontend:
+    name: Frontend quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.20.0"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install locked dependencies
+        working-directory: apps/web
+        run: npm ci
+      - name: Audit dependencies
+        working-directory: apps/web
+        run: npm audit --audit-level=moderate
+      - name: Check formatting
+        working-directory: apps/web
+        run: npm run format:check
+      - name: Lint
+        working-directory: apps/web
+        run: npm run lint
+      - name: Type-check
+        working-directory: apps/web
+        run: npm run typecheck
+      - name: Unit tests
+        working-directory: apps/web
+        run: npm run test:run
+      - name: Production build
+        working-directory: apps/web
+        run: npm run build
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        working-directory: apps/web
+        run: npm run test:e2e
