@@ -26,7 +26,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ibedc_app}:${POSTGRES_PASSWORD:-local-development-only}@db:5432/${POSTGRES_DB:-ibedc_geo}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -35,6 +35,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   web:
     profiles: ["dev"]
