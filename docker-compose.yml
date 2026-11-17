@@ -1,0 +1,59 @@
+name: ibedc-geointelligence
+
+services:
+  db:
+    image: postgis/postgis:18-3.7@sha256:fe440a27c6567aefa932e988962e5827bb2c29e4b97dac2ca5268f5eafe10262
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ibedc_geo}
+      POSTGRES_USER: ${POSTGRES_USER:-ibedc_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    profiles: ["dev"]
+    build:
+      context: ./apps/api
+      target: development
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ibedc_app}:${POSTGRES_PASSWORD:-local-development-only}@db:5432/${POSTGRES_DB:-ibedc_geo}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./apps/api:/app
+      - ./exports:/app/exports
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    profiles: ["dev"]
+    build:
+      context: ./apps/web
+      target: development
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./apps/web:/app
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  web_node_modules:
+  web_next:
