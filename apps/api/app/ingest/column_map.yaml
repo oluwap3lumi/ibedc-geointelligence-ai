@@ -1,6 +1,7 @@
 version: 1
-status: draft_pending_owner_review
+status: approved_for_phase_1_ingest
 source_snapshot: TECHNICAL DATA AS AT 30-10-2026.xlsx
+raw_values_preserved: true
 default_placeholders:
 - ''
 - whitespace
@@ -8,7 +9,28 @@ default_placeholders:
 - NA
 - '-'
 - --
-- 'null'
+- 'NULL'
+- NUL
+- NIL
+- NILL
+- NOT AVAILABLE
+- UNKNOWN
+- NOT KNOWN
+- NOT YET
+not_applicable_tokens:
+- NOT APPLICABLE
+geographic_scope:
+  v1_states:
+  - OYO
+  - OGUN
+  - KWARA
+  all_states_retained_in_staging: true
+operational_hierarchy:
+- region
+- business_hub
+- feeder
+- dss
+state_role: independent_geographic_attribute_and_filter
 sheets:
 - sheet_name: TECHNICAL DATA
   header_row: 1
@@ -20,8 +42,9 @@ sheets:
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 1
       row_count: 22502
@@ -38,8 +61,9 @@ sheets:
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 2
       row_count: 22502
@@ -56,44 +80,51 @@ sheets:
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 3
       row_count: 22502
       null_count: 23
-      placeholder_count: 6293
-      usable_count: 16186
-      distinct_count: 14472
+      placeholder_count: 6344
+      usable_count: 16135
+      distinct_count: 14469
       null_rate: 0.001022131366100791
-      placeholder_rate: 0.27966402986401206
-      missing_rate: 0.28068616123011286
-      pattern_summary: decimal 76.0%, integer 23.7%, alphabetic_text 0.3%
+      placeholder_rate: 0.28193049506710516
+      missing_rate: 0.28295262643320596
+      pattern_summary: decimal 76.3%, integer 23.7%, alphabetic_text 0.0%
+    zero_is_missing: true
+    analytics_excluded: true
   - raw_header: Top
     canonical_name: top
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 4
       row_count: 22502
       null_count: 23
-      placeholder_count: 6291
-      usable_count: 16188
-      distinct_count: 14474
+      placeholder_count: 6343
+      usable_count: 16136
+      distinct_count: 14471
       null_rate: 0.001022131366100791
-      placeholder_rate: 0.2795751488756555
-      missing_rate: 0.2805972802417563
-      pattern_summary: decimal 76.4%, integer 23.3%, alphabetic_text 0.3%
+      placeholder_rate: 0.28188605457292687
+      missing_rate: 0.28290818593902767
+      pattern_summary: decimal 76.7%, integer 23.3%, alphabetic_text 0.0%
+    zero_is_missing: true
+    analytics_excluded: true
   - raw_header: Latitude
     canonical_name: latitude
     type: decimal
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 5
       row_count: 22502
@@ -110,8 +141,9 @@ sheets:
     type: decimal
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 6
       row_count: 22502
@@ -128,242 +160,277 @@ sheets:
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 7
       row_count: 22502
       null_count: 29
-      placeholder_count: 6220
-      usable_count: 16253
-      distinct_count: 16072
+      placeholder_count: 6284
+      usable_count: 16189
+      distinct_count: 16069
       null_rate: 0.0012887743311705627
-      placeholder_rate: 0.2764198737889965
-      missing_rate: 0.2777086481201671
-      pattern_summary: free_text 99.2%, alphabetic_text 0.4%, integer_text 0.3%
+      placeholder_rate: 0.2792640654164074
+      missing_rate: 0.280552839747578
+      pattern_summary: free_text 99.6%, integer_text 0.3%, alphabetic_text 0.0%
   - raw_header: X_image
     canonical_name: image_x
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 8
       row_count: 22502
       null_count: 10
-      placeholder_count: 6291
-      usable_count: 16201
-      distinct_count: 3089
+      placeholder_count: 6360
+      usable_count: 16132
+      distinct_count: 3086
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.2795751488756555
-      missing_rate: 0.2800195538174384
-      pattern_summary: integer 99.5%, alphabetic_text 0.4%, decimal 0.0%
+      placeholder_rate: 0.2826415429739579
+      missing_rate: 0.2830859479157408
+      pattern_summary: integer 100.0%, decimal 0.0%, free_text 0.0%
+    zero_is_missing: true
+    analytics_excluded: true
   - raw_header: Y_image
     canonical_name: image_y
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 9
       row_count: 22502
       null_count: 10
-      placeholder_count: 6287
-      usable_count: 16205
-      distinct_count: 3261
+      placeholder_count: 6359
+      usable_count: 16133
+      distinct_count: 3258
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.27939738689894233
-      missing_rate: 0.2798417918407253
-      pattern_summary: integer 99.5%, alphabetic_text 0.4%, decimal 0.0%
+      placeholder_rate: 0.2825971024797796
+      missing_rate: 0.28304150742156253
+      pattern_summary: integer 100.0%, decimal 0.0%, identifier_like 0.0%
+    zero_is_missing: true
+    analytics_excluded: true
   - raw_header: Capture_DateTime
     canonical_name: capture_datetime
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Time-of-day fraction with lost date; not a usable timestamp.
     profile:
       position: 10
       row_count: 22502
       null_count: 23
-      placeholder_count: 5879
-      usable_count: 16600
-      distinct_count: 4938
+      placeholder_count: 5942
+      usable_count: 16537
+      distinct_count: 4935
       null_rate: 0.001022131366100791
-      placeholder_rate: 0.26126566527419787
-      missing_rate: 0.26228779664029866
-      pattern_summary: decimal 96.6%, free_text 1.0%, integer 0.9%
+      placeholder_rate: 0.2640654164074305
+      missing_rate: 0.2650875477735312
+      pattern_summary: decimal 96.9%, free_text 1.0%, integer 0.9%
+    analytics_excluded: true
   - raw_header: Synced_DateTime
     canonical_name: synced_datetime
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Time-of-day fraction with lost date; not a usable timestamp.
     profile:
       position: 11
       row_count: 22502
       null_count: 30
-      placeholder_count: 6234
-      usable_count: 16238
-      distinct_count: 13272
+      placeholder_count: 6293
+      usable_count: 16179
+      distinct_count: 13269
       null_rate: 0.001333214825348858
-      placeholder_rate: 0.27704204070749266
-      missing_rate: 0.27837525553284154
-      pattern_summary: decimal 98.6%, integer 0.4%, alphabetic_text 0.4%
+      placeholder_rate: 0.27966402986401206
+      missing_rate: 0.28099724468936094
+      pattern_summary: decimal 99.0%, integer 0.4%, identifier_like 0.3%
+    analytics_excluded: true
   - raw_header: Queried
     canonical_name: queried
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 12
       row_count: 22502
       null_count: 10
-      placeholder_count: 22447
-      usable_count: 45
-      distinct_count: 8
+      placeholder_count: 22486
+      usable_count: 6
+      distinct_count: 6
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.9975557728201938
-      missing_rate: 0.9980001777619767
-      pattern_summary: alphabetic_text 86.7%, integer_text 8.9%, coordinate_text 2.2%
+      placeholder_rate: 0.9992889520931473
+      missing_rate: 0.9997333570349303
+      pattern_summary: integer_text 66.7%, coordinate_text 16.7%, free_text 16.7%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: Queried_Date
     canonical_name: queried_date
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 13
       row_count: 22502
       null_count: 10
-      placeholder_count: 22448
-      usable_count: 44
-      distinct_count: 7
+      placeholder_count: 22487
+      usable_count: 5
+      distinct_count: 5
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.9976002133143721
-      missing_rate: 0.998044618256155
-      pattern_summary: alphabetic_text 88.6%, integer_text 9.1%, free_text 2.3%
+      placeholder_rate: 0.9993333925873256
+      missing_rate: 0.9997777975291086
+      pattern_summary: integer_text 80.0%, free_text 20.0%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: Queried_Comment
     canonical_name: queried_comment
-    type: string
+    type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 14
       row_count: 22502
       null_count: 10
-      placeholder_count: 22449
-      usable_count: 43
-      distinct_count: 6
+      placeholder_count: 22488
+      usable_count: 4
+      distinct_count: 4
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.9976446538085504
-      missing_rate: 0.9980890587503333
-      pattern_summary: alphabetic_text 90.7%, coordinate_text 9.3%
+      placeholder_rate: 0.9993778330815039
+      missing_rate: 0.9998222380232868
+      pattern_summary: coordinate_text 100.0%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: Queried_By
     canonical_name: queried_by
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 15
       row_count: 22502
       null_count: 10
-      placeholder_count: 22400
-      usable_count: 92
-      distinct_count: 7
+      placeholder_count: 22439
+      usable_count: 53
+      distinct_count: 5
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.9954670695938139
-      missing_rate: 0.9959114745355968
-      pattern_summary: free_text 53.3%, alphabetic_text 42.4%, coordinate_text 4.3%
+      placeholder_rate: 0.9972002488667674
+      missing_rate: 0.9976446538085504
+      pattern_summary: free_text 92.5%, coordinate_text 7.5%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: Verified
     canonical_name: verified
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 16
       row_count: 22502
       null_count: 10
-      placeholder_count: 22390
-      usable_count: 102
-      distinct_count: 6
+      placeholder_count: 22435
+      usable_count: 57
+      distinct_count: 3
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.9950226646520309
-      missing_rate: 0.9954670695938139
-      pattern_summary: free_text 54.9%, alphabetic_text 44.1%, boolean_token 1.0%
+      placeholder_rate: 0.9970224868900542
+      missing_rate: 0.9974668918318371
+      pattern_summary: free_text 98.2%, boolean_token 1.8%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: Verified_DateTime
     canonical_name: verified_datetime
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 17
       row_count: 22502
       null_count: 10
-      placeholder_count: 22446
-      usable_count: 46
-      distinct_count: 4
+      placeholder_count: 22484
+      usable_count: 8
+      distinct_count: 2
       null_rate: 0.00044440494178295264
-      placeholder_rate: 0.9975113323260155
-      missing_rate: 0.9979557372677984
-      pattern_summary: alphabetic_text 82.6%, integer_text 15.2%, free_text 2.2%
+      placeholder_rate: 0.9992000711047907
+      missing_rate: 0.9996444760465737
+      pattern_summary: integer_text 87.5%, free_text 12.5%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: Verified_By
     canonical_name: verified_by
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 18
       row_count: 22502
       null_count: 11
-      placeholder_count: 22445
-      usable_count: 46
-      distinct_count: 4
+      placeholder_count: 22483
+      usable_count: 8
+      distinct_count: 2
       null_rate: 0.0004888454359612479
-      placeholder_rate: 0.9974668918318371
-      missing_rate: 0.9979557372677984
-      pattern_summary: alphabetic_text 97.8%, free_text 2.2%
+      placeholder_rate: 0.9991556306106124
+      missing_rate: 0.9996444760465737
+      pattern_summary: alphabetic_text 87.5%, free_text 12.5%
+    analytics_excluded: true
+    field_role: workflow
   - raw_header: DSS_Parent
     canonical_name: dss_parent
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Raw external reference; not valid for joins or hierarchy.
     profile:
       position: 19
       row_count: 22502
       null_count: 8
-      placeholder_count: 4820
-      usable_count: 17674
-      distinct_count: 15692
+      placeholder_count: 4974
+      usable_count: 17520
+      distinct_count: 15690
       null_rate: 0.0003555239534263621
-      placeholder_rate: 0.21420318193938317
-      missing_rate: 0.21455870589280954
-      pattern_summary: alphanumeric_text 96.8%, free_text 2.3%, alphabetic_text 0.9%
+      placeholder_rate: 0.22104701804284063
+      missing_rate: 0.221402541996267
+      pattern_summary: alphanumeric_text 97.7%, free_text 2.3%, alphabetic_text 0.0%
+    analytics_excluded: true
   - raw_header: DSS_Owner
     canonical_name: dss_owner
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Operational or location label pending IBEDC confirmation.
     profile:
       position: 20
       row_count: 22502
@@ -375,13 +442,16 @@ sheets:
       placeholder_rate: 0.0
       missing_rate: 0.0
       pattern_summary: alphabetic_text 74.8%, free_text 20.8%, identifier_like 4.4%
+    ui_label: Owner/site label (as recorded)
+    analytics_excluded: true
   - raw_header: DSS_Name
     canonical_name: dss_name
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 21
       row_count: 22502
@@ -398,26 +468,28 @@ sheets:
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 22
       row_count: 22502
       null_count: 0
-      placeholder_count: 239
-      usable_count: 22263
-      distinct_count: 19150
+      placeholder_count: 243
+      usable_count: 22259
+      distinct_count: 19148
       null_rate: 0.0
-      placeholder_rate: 0.010621278108612568
-      missing_rate: 0.010621278108612568
+      placeholder_rate: 0.01079904008532575
+      missing_rate: 0.01079904008532575
       pattern_summary: free_text 97.8%, alphabetic_text 2.0%, identifier_like 0.1%
   - raw_header: DSS_Rating
     canonical_name: dss_rating
     type: decimal
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Transformer nameplate rating; unit requires IBEDC confirmation.
     profile:
       position: 23
       row_count: 22502
@@ -429,157 +501,182 @@ sheets:
       placeholder_rate: 0.0
       missing_rate: 0.0
       pattern_summary: decimal 98.7%, integer 1.3%
+    unit: probable_MVA_pending_confirmation
   - raw_header: DSS_Make
     canonical_name: dss_make
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 24
       row_count: 22502
       null_count: 4
-      placeholder_count: 3435
-      usable_count: 19063
-      distinct_count: 794
+      placeholder_count: 3463
+      usable_count: 19035
+      distinct_count: 790
       null_rate: 0.00017776197671318106
-      placeholder_rate: 0.15265309750244424
-      missing_rate: 0.15283085947915742
+      placeholder_rate: 0.1538974313394365
+      missing_rate: 0.1540751933161497
       pattern_summary: alphabetic_text 67.3%, free_text 32.0%, identifier_like 0.7%
   - raw_header: DSS_Feederpillar_Type
     canonical_name: dss_feederpillar_type
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 25
       row_count: 22502
       null_count: 1
-      placeholder_count: 5178
-      usable_count: 17323
-      distinct_count: 209
+      placeholder_count: 5200
+      usable_count: 17301
+      distinct_count: 207
       null_rate: 4.4440494178295264e-05
-      placeholder_rate: 0.23011287885521287
-      missing_rate: 0.23015731934939115
-      pattern_summary: free_text 97.1%, identifier_like 2.3%, alphabetic_text 0.5%
+      placeholder_rate: 0.23109056972713538
+      missing_rate: 0.23113501022131366
+      pattern_summary: free_text 97.2%, identifier_like 2.3%, alphabetic_text 0.4%
   - raw_header: DSS_Condition
     canonical_name: dss_condition
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values:
+    - good
+    - bad
+    - unknown
+    business_definition: source field as recorded
     profile:
       position: 26
       row_count: 22502
       null_count: 1
-      placeholder_count: 5135
-      usable_count: 17366
-      distinct_count: 11
+      placeholder_count: 5149
+      usable_count: 17352
+      distinct_count: 9
       null_rate: 4.4440494178295264e-05
-      placeholder_rate: 0.22820193760554616
-      missing_rate: 0.22824637809972448
+      placeholder_rate: 0.2288241045240423
+      missing_rate: 0.2288685450182206
       pattern_summary: alphabetic_text 100.0%, boolean_token 0.0%, free_text 0.0%
+    normalization:
+      good:
+      - GOOD
+      - OK
+      - OKAY
+      - GOD
+      bad:
+      - BAD
+      fallback: unknown
   - raw_header: DSS_Catridge
     canonical_name: dss_cartridge
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 27
       row_count: 22502
       null_count: 25
-      placeholder_count: 3413
-      usable_count: 19064
-      distinct_count: 33
+      placeholder_count: 3426
+      usable_count: 19051
+      distinct_count: 31
       null_rate: 0.0011110123544573816
-      placeholder_rate: 0.15167540663052173
-      missing_rate: 0.1527864189849791
-      pattern_summary: integer_text 92.6%, alphabetic_text 3.7%, integer 2.1%
+      placeholder_rate: 0.15225313305483956
+      missing_rate: 0.15336414540929696
+      pattern_summary: integer_text 92.7%, alphabetic_text 3.7%, integer 2.1%
   - raw_header: DSS_HV_Fuse
     canonical_name: dss_hv_fuse
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 28
       row_count: 22502
       null_count: 0
-      placeholder_count: 3087
-      usable_count: 19415
-      distinct_count: 49
+      placeholder_count: 3101
+      usable_count: 19401
+      distinct_count: 46
       null_rate: 0.0
-      placeholder_rate: 0.1371878055283975
-      missing_rate: 0.1371878055283975
-      pattern_summary: identifier_like 60.3%, free_text 37.1%, alphabetic_text 1.1%
+      placeholder_rate: 0.1378099724468936
+      missing_rate: 0.1378099724468936
+      pattern_summary: identifier_like 60.4%, free_text 37.2%, alphabetic_text 1.1%
   - raw_header: DSS_HV_Fuse_Condition
     canonical_name: dss_hv_fuse_condition
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 29
       row_count: 22502
       null_count: 3
-      placeholder_count: 3063
-      usable_count: 19436
-      distinct_count: 16
+      placeholder_count: 3077
+      usable_count: 19422
+      distinct_count: 14
       null_rate: 0.0001333214825348858
-      placeholder_rate: 0.1361212336681184
-      missing_rate: 0.13625455515065327
+      placeholder_rate: 0.13674340058661452
+      missing_rate: 0.13687672206914941
       pattern_summary: alphabetic_text 98.7%, free_text 1.2%, boolean_token 0.2%
   - raw_header: DSS_Lightning_Arrester
     canonical_name: dss_lightning_arrester
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 30
       row_count: 22502
       null_count: 2
-      placeholder_count: 3056
-      usable_count: 19444
-      distinct_count: 14
+      placeholder_count: 3068
+      usable_count: 19432
+      distinct_count: 12
       null_rate: 8.888098835659053e-05
-      placeholder_rate: 0.13581015020887033
-      missing_rate: 0.1358990311972269
+      placeholder_rate: 0.13634343613900987
+      missing_rate: 0.13643231712736645
       pattern_summary: alphabetic_text 99.1%, boolean_token 0.5%, integer_text 0.2%
   - raw_header: DSS_Serial_No
     canonical_name: dss_serial_no
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 31
       row_count: 22502
       null_count: 22
-      placeholder_count: 3537
-      usable_count: 18943
-      distinct_count: 12684
+      placeholder_count: 3619
+      usable_count: 18861
+      distinct_count: 12679
       null_rate: 0.0009776908719224958
-      placeholder_rate: 0.15718602790863034
-      missing_rate: 0.15816371878055285
-      pattern_summary: integer_text 40.2%, alphanumeric_text 20.4%, alphabetic_text 18.8%
+      placeholder_rate: 0.16083014843125057
+      missing_rate: 0.16180783930317305
+      pattern_summary: integer_text 40.4%, alphanumeric_text 20.5%, alphabetic_text 18.7%
   - raw_header: DSS_Voltage_Ratio
     canonical_name: dss_voltage_ratio
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values:
+    - 11_kv
+    - 33_kv
+    - unknown
+    business_definition: source field as recorded
     profile:
       position: 32
       row_count: 22502
@@ -591,373 +688,413 @@ sheets:
       placeholder_rate: 0.0
       missing_rate: 0.0
       pattern_summary: identifier_like 100.0%, free_text 0.0%
+    normalization: parse leading high-side number; ignore low-side unit typos
+    cross_check: Asset Type
   - raw_header: DSS_Oil_Temp
     canonical_name: dss_oil_temp
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 33
       row_count: 22502
       null_count: 2
-      placeholder_count: 3183
-      usable_count: 19317
-      distinct_count: 32
+      placeholder_count: 11197
+      usable_count: 11303
+      distinct_count: 30
       null_rate: 8.888098835659053e-05
-      placeholder_rate: 0.14145409296951383
-      missing_rate: 0.1415429739578704
-      pattern_summary: alphabetic_text 58.2%, free_text 41.5%, identifier_like 0.3%
+      placeholder_rate: 0.49760021331437204
+      missing_rate: 0.4976890943027287
+      pattern_summary: alphabetic_text 99.3%, identifier_like 0.5%, alphanumeric_text 0.1%
+    field_role: status
+    unit: null
   - raw_header: DSS_Winding_Temp
     canonical_name: dss_winding_temp
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 34
       row_count: 22502
       null_count: 12
-      placeholder_count: 3250
-      usable_count: 19240
-      distinct_count: 27
+      placeholder_count: 12540
+      usable_count: 9950
+      distinct_count: 25
       null_rate: 0.0005332859301395432
-      placeholder_rate: 0.1444316060794596
-      missing_rate: 0.14496489200959914
-      pattern_summary: alphabetic_text 51.7%, free_text 48.2%, alphanumeric_text 0.1%
+      placeholder_rate: 0.5572837969958226
+      missing_rate: 0.5578170829259621
+      pattern_summary: alphabetic_text 99.8%, alphanumeric_text 0.1%, identifier_like 0.1%
+    field_role: status
+    unit: null
   - raw_header: DSS_Manufacture_Year
     canonical_name: dss_manufacture_year
     type: integer
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 35
       row_count: 22502
       null_count: 4
-      placeholder_count: 8575
-      usable_count: 13923
-      distinct_count: 141
+      placeholder_count: 8576
+      usable_count: 13922
+      distinct_count: 140
       null_rate: 0.00017776197671318106
-      placeholder_rate: 0.3810772375788819
-      missing_rate: 0.38125499955559505
+      placeholder_rate: 0.3811216780730602
+      missing_rate: 0.38129944004977334
       pattern_summary: integer_text 92.7%, integer 6.7%, identifier_like 0.2%
+    zero_is_missing: true
   - raw_header: DSS_Installation_Year
     canonical_name: dss_installation_year
     type: integer
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 36
       row_count: 22502
       null_count: 28
-      placeholder_count: 9687
-      usable_count: 12787
-      distinct_count: 122
+      placeholder_count: 9701
+      usable_count: 12773
+      distinct_count: 120
       null_rate: 0.0012443338369922674
-      placeholder_rate: 0.43049506710514623
-      missing_rate: 0.4317394009421385
-      pattern_summary: integer_text 91.9%, integer 7.6%, alphabetic_text 0.2%
+      placeholder_rate: 0.4311172340236423
+      missing_rate: 0.4323615678606346
+      pattern_summary: integer_text 92.0%, integer 7.6%, identifier_like 0.1%
+    zero_is_missing: true
   - raw_header: DSS_country_of_Manufacture
     canonical_name: dss_country_of_manufacture
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 37
       row_count: 22502
       null_count: 6
-      placeholder_count: 3428
-      usable_count: 19068
-      distinct_count: 152
+      placeholder_count: 3439
+      usable_count: 19057
+      distinct_count: 150
       null_rate: 0.0002666429650697716
-      placeholder_rate: 0.15234201404319617
-      missing_rate: 0.15260865700826592
+      placeholder_rate: 0.15283085947915742
+      missing_rate: 0.15309750244422718
       pattern_summary: alphabetic_text 91.9%, free_text 8.0%, integer 0.1%
   - raw_header: DSS_Percentage_Loading
     canonical_name: dss_percentage_loading
-    type: string
+    type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Unreliable due to approximately 99% missing coverage.
     profile:
       position: 38
       row_count: 22502
       null_count: 28
-      placeholder_count: 22236
-      usable_count: 238
-      distinct_count: 45
+      placeholder_count: 22257
+      usable_count: 217
+      distinct_count: 43
       null_rate: 0.0012443338369922674
-      placeholder_rate: 0.9881788285485734
-      missing_rate: 0.9894231623855657
-      pattern_summary: integer_text 66.0%, decimal_text 13.9%, integer 10.5%
+      placeholder_rate: 0.9891120789263177
+      missing_rate: 0.9903564127633099
+      pattern_summary: integer_text 72.4%, decimal_text 15.2%, integer 11.5%
+    analytics_excluded: true
   - raw_header: DSS_No_Load_Loss
     canonical_name: dss_no_load_loss
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 39
       row_count: 22502
       null_count: 58
-      placeholder_count: 11840
-      usable_count: 10604
-      distinct_count: 175
+      placeholder_count: 11866
+      usable_count: 10578
+      distinct_count: 172
       null_rate: 0.0025775486623411253
-      placeholder_rate: 0.5261754510710159
-      missing_rate: 0.528752999733357
-      pattern_summary: decimal_text 66.6%, integer_text 31.9%, integer 0.8%
+      placeholder_rate: 0.5273309039196515
+      missing_rate: 0.5299084525819927
+      pattern_summary: decimal_text 66.7%, integer_text 32.0%, integer 0.8%
+    zero_is_missing: true
+    unit: null
   - raw_header: DSS_Load_Loss
     canonical_name: dss_load_loss
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 40
       row_count: 22502
       null_count: 34
-      placeholder_count: 22100
-      usable_count: 368
-      distinct_count: 176
+      placeholder_count: 22123
+      usable_count: 345
+      distinct_count: 174
       null_rate: 0.001510976802062039
-      placeholder_rate: 0.9821349213403253
-      missing_rate: 0.9836458981423873
-      pattern_summary: integer_text 34.8%, decimal_text 25.8%, integer 22.8%
+      placeholder_rate: 0.9831570527064261
+      missing_rate: 0.9846680295084881
+      pattern_summary: integer_text 37.1%, decimal_text 27.5%, integer 24.3%
+    zero_is_missing: true
+    unit: null
   - raw_header: DSS_Impedence
     canonical_name: dss_impedance
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 41
       row_count: 22502
       null_count: 3
-      placeholder_count: 3460
-      usable_count: 19039
-      distinct_count: 853
+      placeholder_count: 3489
+      usable_count: 19010
+      distinct_count: 848
       null_rate: 0.0001333214825348858
-      placeholder_rate: 0.15376410985690162
-      missing_rate: 0.1538974313394365
-      pattern_summary: decimal_text 35.5%, coordinate_text 28.1%, alphabetic_text 22.2%
+      placeholder_rate: 0.15505288418807217
+      missing_rate: 0.15518620567060706
+      pattern_summary: decimal_text 35.6%, coordinate_text 28.1%, alphabetic_text 22.1%
+    zero_is_missing: true
+    unit: null
   - raw_header: DSS_Upriser_Number
     canonical_name: dss_upriser_number
     type: integer
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 42
       row_count: 22502
       null_count: 28
-      placeholder_count: 3281
-      usable_count: 19193
-      distinct_count: 15
+      placeholder_count: 3329
+      usable_count: 19145
+      distinct_count: 12
       null_rate: 0.0012443338369922674
-      placeholder_rate: 0.14580926139898676
-      missing_rate: 0.14705359523597902
-      pattern_summary: integer_text 94.8%, integer 5.0%, alphabetic_text 0.3%
+      placeholder_rate: 0.14794240511954493
+      missing_rate: 0.1491867389565372
+      pattern_summary: integer_text 95.0%, integer 5.0%, alphabetic_text 0.0%
   - raw_header: DSS_Oil_Level
     canonical_name: dss_oil_level
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 43
       row_count: 22502
       null_count: 0
-      placeholder_count: 3090
-      usable_count: 19412
-      distinct_count: 16
+      placeholder_count: 8045
+      usable_count: 14457
+      distinct_count: 13
       null_rate: 0.0
-      placeholder_rate: 0.13732112701093235
-      missing_rate: 0.13732112701093235
-      pattern_summary: alphabetic_text 74.5%, free_text 25.5%, boolean_token 0.0%
+      placeholder_rate: 0.35752377566438537
+      missing_rate: 0.35752377566438537
+      pattern_summary: alphabetic_text 99.9%, boolean_token 0.1%, integer_text 0.0%
   - raw_header: DSS_Silica_Condition
     canonical_name: dss_silica_condition
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 44
       row_count: 22502
       null_count: 2
-      placeholder_count: 3168
-      usable_count: 19332
-      distinct_count: 14
+      placeholder_count: 12857
+      usable_count: 9643
+      distinct_count: 11
       null_rate: 8.888098835659053e-05
-      placeholder_rate: 0.1407874855568394
-      missing_rate: 0.14087636654519597
-      pattern_summary: alphabetic_text 50.1%, free_text 49.7%, boolean_token 0.1%
+      placeholder_rate: 0.5713714336503422
+      missing_rate: 0.5714603146386987
+      pattern_summary: alphabetic_text 99.7%, boolean_token 0.3%, integer_text 0.0%
   - raw_header: DSS_Security
     canonical_name: dss_security
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 45
       row_count: 22502
       null_count: 0
-      placeholder_count: 3270
-      usable_count: 19232
-      distinct_count: 52
+      placeholder_count: 3294
+      usable_count: 19208
+      distinct_count: 49
       null_rate: 0.0
-      placeholder_rate: 0.1453204159630255
-      missing_rate: 0.1453204159630255
-      pattern_summary: alphabetic_text 68.2%, free_text 30.6%, boolean_token 1.3%
+      placeholder_rate: 0.1463869878233046
+      missing_rate: 0.1463869878233046
+      pattern_summary: alphabetic_text 68.1%, free_text 30.6%, boolean_token 1.3%
   - raw_header: DSS_Substation_gravelled
     canonical_name: dss_substation_gravelled
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 46
       row_count: 22502
       null_count: 0
-      placeholder_count: 3169
-      usable_count: 19333
-      distinct_count: 12
+      placeholder_count: 3191
+      usable_count: 19311
+      distinct_count: 10
       null_rate: 0.0
-      placeholder_rate: 0.1408319260510177
-      missing_rate: 0.1408319260510177
-      pattern_summary: boolean_token 99.3%, alphabetic_text 0.4%, free_text 0.3%
+      placeholder_rate: 0.1418096169229402
+      missing_rate: 0.1418096169229402
+      pattern_summary: boolean_token 99.4%, free_text 0.3%, alphabetic_text 0.3%
   - raw_header: DSS_Substation_vegetation
     canonical_name: dss_substation_vegetation
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 47
       row_count: 22502
       null_count: 0
-      placeholder_count: 3398
-      usable_count: 19104
-      distinct_count: 13
+      placeholder_count: 3445
+      usable_count: 19057
+      distinct_count: 11
       null_rate: 0.0
-      placeholder_rate: 0.1510087992178473
-      missing_rate: 0.1510087992178473
-      pattern_summary: boolean_token 96.9%, alphabetic_text 3.0%, free_text 0.0%
+      placeholder_rate: 0.15309750244422718
+      missing_rate: 0.15309750244422718
+      pattern_summary: boolean_token 97.2%, alphabetic_text 2.8%, free_text 0.0%
   - raw_header: DSS_Low_Voltage_Cable_Size
     canonical_name: dss_low_voltage_cable_size
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 48
       row_count: 22502
       null_count: 2
-      placeholder_count: 3297
-      usable_count: 19203
-      distinct_count: 661
+      placeholder_count: 3314
+      usable_count: 19186
+      distinct_count: 660
       null_rate: 8.888098835659053e-05
-      placeholder_rate: 0.14652030930583948
-      missing_rate: 0.14660919029419608
-      pattern_summary: free_text 98.3%, alphanumeric_text 1.2%, boolean_token 0.3%
+      placeholder_rate: 0.1472757977068705
+      missing_rate: 0.1473646786952271
+      pattern_summary: free_text 98.4%, alphanumeric_text 1.2%, boolean_token 0.3%
+    parse_components:
+    - size_mm2
+    - core_count
   - raw_header: DSS_Is_Tranformer_leaking_Oil
     canonical_name: dss_is_transformer_leaking_oil
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 49
       row_count: 22502
       null_count: 0
-      placeholder_count: 3210
-      usable_count: 19292
-      distinct_count: 7
+      placeholder_count: 3222
+      usable_count: 19280
+      distinct_count: 5
       null_rate: 0.0
-      placeholder_rate: 0.14265398631232779
-      missing_rate: 0.14265398631232779
-      pattern_summary: boolean_token 99.9%, alphabetic_text 0.1%, integer_text 0.0%
+      placeholder_rate: 0.14318727224246733
+      missing_rate: 0.14318727224246733
+      pattern_summary: boolean_token 100.0%, integer_text 0.0%, free_text 0.0%
   - raw_header: DSS_Number_of_HV_Fuse
     canonical_name: dss_number_of_hv_fuse
-    type: decimal
+    type: integer
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 50
       row_count: 22502
       null_count: 0
-      placeholder_count: 3241
-      usable_count: 19261
-      distinct_count: 13
+      placeholder_count: 3253
+      usable_count: 19249
+      distinct_count: 12
       null_rate: 0.0
-      placeholder_rate: 0.14403164163185495
-      missing_rate: 0.14403164163185495
-      pattern_summary: integer_text 94.7%, integer 5.2%, alphabetic_text 0.1%
+      placeholder_rate: 0.1445649275619945
+      missing_rate: 0.1445649275619945
+      pattern_summary: integer_text 94.8%, integer 5.2%, boolean_token 0.1%
+    zero_is_missing: false
   - raw_header: DSS_Feederpillar_Available
     canonical_name: dss_feederpillar_available
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 51
       row_count: 22502
       null_count: 0
-      placeholder_count: 3167
-      usable_count: 19335
-      distinct_count: 17
+      placeholder_count: 3180
+      usable_count: 19322
+      distinct_count: 15
       null_rate: 0.0
-      placeholder_rate: 0.1407430450626611
-      missing_rate: 0.1407430450626611
-      pattern_summary: boolean_token 97.7%, free_text 2.0%, alphabetic_text 0.2%
+      placeholder_rate: 0.14132077148697894
+      missing_rate: 0.14132077148697894
+      pattern_summary: boolean_token 97.8%, free_text 2.0%, alphabetic_text 0.2%
   - raw_header: DSS_Placement
     canonical_name: dss_placement
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 52
       row_count: 22502
       null_count: 0
-      placeholder_count: 3005
-      usable_count: 19497
-      distinct_count: 45
+      placeholder_count: 3022
+      usable_count: 19480
+      distinct_count: 44
       null_rate: 0.0
-      placeholder_rate: 0.13354368500577726
-      missing_rate: 0.13354368500577726
-      pattern_summary: free_text 98.9%, alphabetic_text 1.0%, boolean_token 0.1%
+      placeholder_rate: 0.13429917340680828
+      missing_rate: 0.13429917340680828
+      pattern_summary: free_text 99.0%, alphabetic_text 0.9%, boolean_token 0.1%
   - raw_header: DSS_Cus_Profile
     canonical_name: dss_customer_profile
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 53
       row_count: 22502
@@ -974,134 +1111,155 @@ sheets:
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 54
       row_count: 22502
       null_count: 5
-      placeholder_count: 9415
-      usable_count: 13082
-      distinct_count: 806
+      placeholder_count: 9524
+      usable_count: 12973
+      distinct_count: 804
       null_rate: 0.00022220247089147632
-      placeholder_rate: 0.4184072526886499
-      missing_rate: 0.41862945515954136
-      pattern_summary: integer_text 91.1%, alphabetic_text 5.1%, free_text 1.4%
+      placeholder_rate: 0.42325126655408407
+      missing_rate: 0.42347346902497557
+      pattern_summary: integer_text 91.8%, alphabetic_text 4.3%, free_text 1.4%
+    zero_is_missing: false
+    unit: null
   - raw_header: DSS_Yellow_line
     canonical_name: dss_yellow_line
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 55
       row_count: 22502
       null_count: 5
-      placeholder_count: 9908
-      usable_count: 12589
-      distinct_count: 765
+      placeholder_count: 10016
+      usable_count: 12481
+      distinct_count: 763
       null_rate: 0.00022220247089147632
-      placeholder_rate: 0.44031641631854945
-      missing_rate: 0.44053861878944095
-      pattern_summary: integer_text 91.4%, alphabetic_text 5.1%, free_text 1.5%
+      placeholder_rate: 0.44511598968980537
+      missing_rate: 0.4453381921606968
+      pattern_summary: integer_text 92.2%, alphabetic_text 4.3%, free_text 1.5%
+    zero_is_missing: false
+    unit: null
   - raw_header: DSS_Blue_line
     canonical_name: dss_blue_line
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 56
       row_count: 22502
       null_count: 5
-      placeholder_count: 9502
-      usable_count: 12995
-      distinct_count: 773
+      placeholder_count: 9610
+      usable_count: 12887
+      distinct_count: 771
       null_rate: 0.00022220247089147632
-      placeholder_rate: 0.42227357568216156
-      missing_rate: 0.42249577815305306
-      pattern_summary: integer_text 91.7%, alphabetic_text 4.9%, free_text 1.4%
+      placeholder_rate: 0.4270731490534175
+      missing_rate: 0.427295351524309
+      pattern_summary: integer_text 92.4%, alphabetic_text 4.1%, free_text 1.4%
+    zero_is_missing: false
+    unit: null
   - raw_header: DSS_Neutral_line
     canonical_name: dss_neutral_line
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 57
       row_count: 22502
       null_count: 5
-      placeholder_count: 10059
-      usable_count: 12438
-      distinct_count: 332
+      placeholder_count: 10159
+      usable_count: 12338
+      distinct_count: 330
       null_rate: 0.00022220247089147632
-      placeholder_rate: 0.44702693093947204
-      missing_rate: 0.44724913341036354
-      pattern_summary: integer_text 91.1%, alphabetic_text 4.8%, free_text 1.5%
+      placeholder_rate: 0.4514709803573016
+      missing_rate: 0.45169318282819304
+      pattern_summary: integer_text 91.9%, alphabetic_text 4.1%, free_text 1.5%
+    zero_is_missing: false
+    unit: null
   - raw_header: DSS_Percent
     canonical_name: dss_percent
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 58
       row_count: 22502
       null_count: 5
-      placeholder_count: 8082
-      usable_count: 14415
-      distinct_count: 2706
+      placeholder_count: 8183
+      usable_count: 14314
+      distinct_count: 2703
       null_rate: 0.00022220247089147632
-      placeholder_rate: 0.3591680739489823
-      missing_rate: 0.3593902764198738
-      pattern_summary: integer_text 52.1%, alphabetic_text 16.4%, coordinate_text 15.6%
+      placeholder_rate: 0.36365656386099016
+      missing_rate: 0.3638787663318816
+      pattern_summary: integer_text 52.5%, alphabetic_text 15.8%, coordinate_text 15.7%
+    unit: null
   - raw_header: DSS_Omage
     canonical_name: dss_omage
     type: decimal
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Probably earth resistance; retain source spelling until confirmed.
     profile:
       position: 59
       row_count: 22502
       null_count: 33
-      placeholder_count: 8117
-      usable_count: 14352
-      distinct_count: 993
+      placeholder_count: 8176
+      usable_count: 14293
+      distinct_count: 989
       null_rate: 0.0014665363078837437
-      placeholder_rate: 0.3607234912452226
-      missing_rate: 0.36219002755310636
-      pattern_summary: decimal_text 90.1%, integer_text 4.6%, free_text 2.2%
+      placeholder_rate: 0.3633454804017421
+      missing_rate: 0.3648120167096258
+      pattern_summary: decimal_text 90.5%, integer_text 4.6%, free_text 2.2%
+    unit: probable_ohm_pending_confirmation
   - raw_header: DSS_Mounting
     canonical_name: dss_mounting
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 60
       row_count: 22502
       null_count: 0
-      placeholder_count: 3768
-      usable_count: 18734
-      distinct_count: 44
+      placeholder_count: 3771
+      usable_count: 18731
+      distinct_count: 42
       null_rate: 0.0
-      placeholder_rate: 0.16745178206381656
-      missing_rate: 0.16745178206381656
-      pattern_summary: free_text 98.6%, alphabetic_text 1.0%, boolean_token 0.3%
+      placeholder_rate: 0.16758510354635142
+      missing_rate: 0.16758510354635142
+      pattern_summary: free_text 98.7%, alphabetic_text 1.0%, boolean_token 0.3%
   - raw_header: DSS_Fp_with_meter
     canonical_name: dss_feeder_pillar_with_meter
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values:
+    - metered
+    - unmetered
+    - unknown
+    business_definition: source field as recorded
     profile:
       position: 61
       row_count: 22502
@@ -1113,121 +1271,137 @@ sheets:
       placeholder_rate: 0.0002666429650697716
       missing_rate: 0.0002666429650697716
       pattern_summary: alphabetic_text 100.0%, free_text 0.0%, boolean_token 0.0%
+    ui_label: Feeder pillar metered
+    normalization:
+      metered:
+      - METERED
+      unmetered:
+      - UNMETERED
+      - NOT METERED
+      unknown:
+      - 'YES'
   - raw_header: DSS_Cooling_type
     canonical_name: dss_cooling_type
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 62
       row_count: 22502
       null_count: 0
-      placeholder_count: 5441
-      usable_count: 17061
-      distinct_count: 23
+      placeholder_count: 5448
+      usable_count: 17054
+      distinct_count: 20
       null_rate: 0.0
-      placeholder_rate: 0.24180072882410453
-      missing_rate: 0.24180072882410453
-      pattern_summary: alphabetic_text 99.9%, alphanumeric_text 0.1%, free_text 0.0%
+      placeholder_rate: 0.2421118122833526
+      missing_rate: 0.2421118122833526
+      pattern_summary: alphabetic_text 99.9%, alphanumeric_text 0.1%, identifier_like 0.0%
   - raw_header: DSS_Terminal_arrangement
     canonical_name: dss_terminal_arrangement
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 63
       row_count: 22502
       null_count: 0
-      placeholder_count: 6391
-      usable_count: 16111
-      distinct_count: 50
+      placeholder_count: 6403
+      usable_count: 16099
+      distinct_count: 48
       null_rate: 0.0
-      placeholder_rate: 0.28401919829348504
-      missing_rate: 0.28401919829348504
-      pattern_summary: alphanumeric_text 86.7%, alphabetic_text 12.3%, free_text 0.9%
+      placeholder_rate: 0.28455248422362456
+      missing_rate: 0.28455248422362456
+      pattern_summary: alphanumeric_text 86.8%, alphabetic_text 12.2%, free_text 0.9%
   - raw_header: DSS_Trenches_available
     canonical_name: dss_trenches_available
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 64
       row_count: 22502
       null_count: 0
-      placeholder_count: 19902
-      usable_count: 2600
-      distinct_count: 9
+      placeholder_count: 19935
+      usable_count: 2567
+      distinct_count: 7
       null_rate: 0.0
-      placeholder_rate: 0.8844547151364324
-      missing_rate: 0.8844547151364324
-      pattern_summary: boolean_token 95.4%, alphabetic_text 4.5%, alphanumeric_text 0.0%
+      placeholder_rate: 0.8859212514443161
+      missing_rate: 0.8859212514443161
+      pattern_summary: boolean_token 96.6%, alphabetic_text 3.3%, alphanumeric_text 0.0%
   - raw_header: DSS_Trenches_with_granite
     canonical_name: dss_trenches_with_granite
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 65
       row_count: 22502
       null_count: 0
-      placeholder_count: 21150
-      usable_count: 1352
-      distinct_count: 10
+      placeholder_count: 21179
+      usable_count: 1323
+      distinct_count: 8
       null_rate: 0.0
-      placeholder_rate: 0.9399164518709449
-      missing_rate: 0.9399164518709449
-      pattern_summary: boolean_token 97.5%, alphabetic_text 2.4%, free_text 0.1%
+      placeholder_rate: 0.9412052262021153
+      missing_rate: 0.9412052262021153
+      pattern_summary: boolean_token 99.6%, alphabetic_text 0.2%, free_text 0.2%
   - raw_header: DSS_Fence_type
     canonical_name: dss_fence_type
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 66
       row_count: 22502
       null_count: 13
-      placeholder_count: 19106
-      usable_count: 3383
-      distinct_count: 56
+      placeholder_count: 19144
+      usable_count: 3345
+      distinct_count: 54
       null_rate: 0.0005777264243178384
-      placeholder_rate: 0.8490800817705093
-      missing_rate: 0.8496578081948272
-      pattern_summary: alphabetic_text 52.9%, free_text 42.8%, boolean_token 4.2%
+      placeholder_rate: 0.8507688205492845
+      missing_rate: 0.8513465469736023
+      pattern_summary: alphabetic_text 52.3%, free_text 43.3%, boolean_token 4.3%
   - raw_header: Bhub_id
     canonical_name: business_hub_id
-    type: integer
+    type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Business hub code as recorded; not guaranteed numeric.
     profile:
       position: 67
       row_count: 22502
       null_count: 27
-      placeholder_count: 1592
-      usable_count: 20883
-      distinct_count: 49
+      placeholder_count: 1620
+      usable_count: 20855
+      distinct_count: 46
       null_rate: 0.0011998933428139721
-      placeholder_rate: 0.07074926673184606
-      missing_rate: 0.07194916007466003
-      pattern_summary: integer_text 93.1%, integer 3.9%, alphanumeric_text 2.8%
+      placeholder_rate: 0.07199360056883833
+      missing_rate: 0.0731934939116523
+      pattern_summary: integer_text 93.2%, integer 3.9%, alphanumeric_text 2.8%
   - raw_header: Bhub_Name
     canonical_name: business_hub_name
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 68
       row_count: 22502
@@ -1244,8 +1418,9 @@ sheets:
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 69
       row_count: 22502
@@ -1257,13 +1432,17 @@ sheets:
       placeholder_rate: 0.0
       missing_rate: 0.0
       pattern_summary: alphabetic_text 72.8%, free_text 27.2%
+    normalization: uppercase and strip trailing REGION only
   - raw_header: Status
     canonical_name: status
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values:
+    - active
+    - inactive
+    business_definition: source field as recorded
     profile:
       position: 70
       row_count: 22502
@@ -1275,31 +1454,39 @@ sheets:
       placeholder_rate: 0.0
       missing_rate: 0.0
       pattern_summary: alphabetic_text 100.0%, identifier_like 0.0%
+    normalization:
+      active:
+      - ACTIVE
+      inactive:
+      - INACTIVE
+      - IN-ACTIVE
   - raw_header: DSS_MeterNo
     canonical_name: dss_meter_number
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Meter number as recorded; does not override feeder-pillar metering.
     profile:
       position: 71
       row_count: 22502
       null_count: 195
-      placeholder_count: 21131
-      usable_count: 1176
-      distinct_count: 731
+      placeholder_count: 21314
+      usable_count: 993
+      distinct_count: 727
       null_rate: 0.008665896364767577
-      placeholder_rate: 0.9390720824815572
-      missing_rate: 0.9477379788463248
-      pattern_summary: integer_text 57.5%, alphabetic_text 29.8%, free_text 8.9%
+      placeholder_rate: 0.9472046929161853
+      missing_rate: 0.9558705892809528
+      pattern_summary: integer_text 68.1%, alphabetic_text 16.9%, free_text 10.5%
   - raw_header: DSS_Local_Govt
     canonical_name: dss_local_government
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 72
       row_count: 22502
@@ -1316,8 +1503,9 @@ sheets:
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 73
       row_count: 22502
@@ -1329,13 +1517,18 @@ sheets:
       placeholder_rate: 0.0
       missing_rate: 0.0
       pattern_summary: alphabetic_text 100.0%
+    normalization:
+      uppercase: true
+      corrections:
+        OSOGBO: OSUN
   - raw_header: DSS_Comment
     canonical_name: dss_comment
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 74
       row_count: 22502
@@ -1352,8 +1545,9 @@ sheets:
     type: string
     nullable: false
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Feeder display name; incomplete association when ID is missing.
     profile:
       position: 75
       row_count: 22502
@@ -1370,8 +1564,9 @@ sheets:
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: Feeder association key; TMP prefix may indicate a survey ID.
     profile:
       position: 76
       row_count: 22502
@@ -1388,8 +1583,9 @@ sheets:
     type: string
     nullable: true
     placeholder_rule: default
-    allowed_values: pending_owner_review
-    business_definition: pending_owner_review
+    raw_preserved: true
+    allowed_values: unrestricted
+    business_definition: source field as recorded
     profile:
       position: 77
       row_count: 22502

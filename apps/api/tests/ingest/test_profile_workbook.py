@@ -72,4 +72,5 @@ def test_outputs_exclude_source_values(tmp_path: Path) -> None:
     assert "Synthetic Beta" not in dictionary
     assert "Synthetic Alpha" not in serialized_map
     assert "Synthetic Beta" not in serialized_map
-    assert "allowed_values: pending_owner_review" in serialized_map
+    assert "status: approved_for_phase_1_ingest" in serialized_map
+    assert "raw_values_preserved: true" in serialized_map

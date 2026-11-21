@@ -22,7 +22,23 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 LOGGER = logging.getLogger("ibedc.profile_workbook")
 
-DEFAULT_PLACEHOLDERS: Final = frozenset({"n/a", "na", "-", "--", "null"})
+DEFAULT_PLACEHOLDERS: Final = frozenset(
+    {
+        "n/a",
+        "na",
+        "-",
+        "--",
+        "null",
+        "nul",
+        "nil",
+        "nill",
+        "not available",
+        "unknown",
+        "not known",
+        "not yet",
+    }
+)
+NOT_APPLICABLE_TOKENS: Final = frozenset({"not applicable"})
 _BOOLEAN_TOKENS: Final = frozenset({"true", "false", "yes", "no", "y", "n"})
 _DATE_FORMATS: Final = (
     "%Y-%m-%d",
@@ -56,6 +72,114 @@ CANONICAL_NAME_OVERRIDES: Final = {
     "Bhub_Name": "business_hub_name",
     "DSS_MeterNo": "dss_meter_number",
     "DSS_Local_Govt": "dss_local_government",
+}
+APPROVED_COLUMN_RULES: Final[dict[str, dict[str, Any]]] = {
+    "Left": {"zero_is_missing": True, "analytics_excluded": True},
+    "Top": {"zero_is_missing": True, "analytics_excluded": True},
+    "X_image": {"zero_is_missing": True, "analytics_excluded": True},
+    "Y_image": {"zero_is_missing": True, "analytics_excluded": True},
+    "Capture_DateTime": {
+        "analytics_excluded": True,
+        "business_definition": "Time-of-day fraction with lost date; not a usable timestamp.",
+    },
+    "Synced_DateTime": {
+        "analytics_excluded": True,
+        "business_definition": "Time-of-day fraction with lost date; not a usable timestamp.",
+    },
+    "Queried": {"analytics_excluded": True, "field_role": "workflow"},
+    "Queried_Date": {"analytics_excluded": True, "field_role": "workflow"},
+    "Queried_Comment": {"analytics_excluded": True, "field_role": "workflow"},
+    "Queried_By": {"analytics_excluded": True, "field_role": "workflow"},
+    "Verified": {"analytics_excluded": True, "field_role": "workflow"},
+    "Verified_DateTime": {"analytics_excluded": True, "field_role": "workflow"},
+    "Verified_By": {"analytics_excluded": True, "field_role": "workflow"},
+    "DSS_Parent": {
+        "analytics_excluded": True,
+        "business_definition": "Raw external reference; not valid for joins or hierarchy.",
+    },
+    "DSS_Owner": {
+        "ui_label": "Owner/site label (as recorded)",
+        "analytics_excluded": True,
+        "business_definition": "Operational or location label pending IBEDC confirmation.",
+    },
+    "DSS_Rating": {
+        "unit": "probable_MVA_pending_confirmation",
+        "business_definition": "Transformer nameplate rating; unit requires IBEDC confirmation.",
+    },
+    "DSS_Condition": {
+        "allowed_values": ["good", "bad", "unknown"],
+        "normalization": {
+            "good": ["GOOD", "OK", "OKAY", "GOD"],
+            "bad": ["BAD"],
+            "fallback": "unknown",
+        },
+    },
+    "DSS_Voltage_Ratio": {
+        "allowed_values": ["11_kv", "33_kv", "unknown"],
+        "normalization": "parse leading high-side number; ignore low-side unit typos",
+        "cross_check": "Asset Type",
+    },
+    "DSS_Oil_Temp": {"field_role": "status", "unit": None},
+    "DSS_Winding_Temp": {"field_role": "status", "unit": None},
+    "DSS_Manufacture_Year": {"zero_is_missing": True},
+    "DSS_Installation_Year": {"zero_is_missing": True},
+    "DSS_Percentage_Loading": {
+        "type": "decimal",
+        "analytics_excluded": True,
+        "business_definition": "Unreliable due to approximately 99% missing coverage.",
+    },
+    "DSS_No_Load_Loss": {"zero_is_missing": True, "unit": None},
+    "DSS_Load_Loss": {"zero_is_missing": True, "unit": None},
+    "DSS_Impedence": {"zero_is_missing": True, "unit": None},
+    "DSS_Low_Voltage_Cable_Size": {
+        "parse_components": ["size_mm2", "core_count"],
+        "raw_preserved": True,
+    },
+    "DSS_Number_of_HV_Fuse": {"type": "integer", "zero_is_missing": False},
+    "DSS_Red_line": {"zero_is_missing": False, "unit": None},
+    "DSS_Yellow_line": {"zero_is_missing": False, "unit": None},
+    "DSS_Blue_line": {"zero_is_missing": False, "unit": None},
+    "DSS_Neutral_line": {"zero_is_missing": False, "unit": None},
+    "DSS_Percent": {"unit": None},
+    "DSS_Omage": {
+        "unit": "probable_ohm_pending_confirmation",
+        "business_definition": "Probably earth resistance; retain source spelling until confirmed.",
+    },
+    "DSS_Fp_with_meter": {
+        "ui_label": "Feeder pillar metered",
+        "allowed_values": ["metered", "unmetered", "unknown"],
+        "normalization": {
+            "metered": ["METERED"],
+            "unmetered": ["UNMETERED", "NOT METERED"],
+            "unknown": ["YES"],
+        },
+    },
+    "Bhub_id": {
+        "type": "string",
+        "business_definition": "Business hub code as recorded; not guaranteed numeric.",
+    },
+    "Region": {"normalization": "uppercase and strip trailing REGION only"},
+    "Status": {
+        "allowed_values": ["active", "inactive"],
+        "normalization": {
+            "active": ["ACTIVE"],
+            "inactive": ["INACTIVE", "IN-ACTIVE"],
+        },
+    },
+    "DSS_MeterNo": {
+        "business_definition": (
+            "Meter number as recorded; does not override feeder-pillar metering."
+        ),
+    },
+    "DSS_State": {
+        "normalization": {"uppercase": True, "corrections": {"OSOGBO": "OSUN"}},
+    },
+    "Feeder_Name": {
+        "business_definition": "Feeder display name; incomplete association when ID is missing.",
+    },
+    "Feeder_ID": {
+        "business_definition": "Feeder association key; TMP prefix may indicate a survey ID.",
+    },
 }
 
 
@@ -410,8 +534,8 @@ def render_data_dictionary(profile: WorkbookProfile) -> str:
         "# Data dictionary",
         "",
         (
-            "Status: Draft generated by Phase 1 profiling; canonical names and business "
-            "definitions require owner approval before schema or KPI implementation."
+            "Status: Profile and column semantics approved for Phase 1 ingest on 21 November "
+            "2026. Units explicitly marked pending still require IBEDC confirmation."
         ),
         "",
         f"Source snapshot: `{profile.source_name}`.",
@@ -421,8 +545,8 @@ def render_data_dictionary(profile: WorkbookProfile) -> str:
             "whitespace-only cells."
         ),
         (
-            "Placeholder rates use only the currently approved default tokens: `N/A`, `NA`, "
-            "`-`, `--`, and textual `null`. Distinct counts exclude nulls/placeholders and "
+            "Placeholder rates use the approved missing tokens documented in "
+            "`docs/data-quality-rules.md`. Distinct counts exclude nulls/placeholders and "
             "compare trimmed values case-insensitively. Pattern summaries contain no source "
             "values."
         ),
@@ -440,8 +564,10 @@ def render_data_dictionary(profile: WorkbookProfile) -> str:
                 f"- Populated headers: {sheet.populated_header_count}",
                 f"- Duplicate raw headers: {len(sheet.duplicate_headers)}",
                 "",
-                "| # | Raw header | Proposed canonical name | Draft type | Null % | "
-                "Placeholder % | Missing % | Usable | Distinct | Value patterns |",
+                (
+                    "| # | Raw header | Proposed canonical name | Draft type | Null % | "
+                    "Placeholder % | Missing % | Usable | Distinct | Value patterns |"
+                ),
                 "|---:|---|---|---|---:|---:|---:|---:|---:|---|",
             ]
         )
@@ -453,7 +579,11 @@ def render_data_dictionary(profile: WorkbookProfile) -> str:
                         str(index),
                         _escape_markdown(column.raw_header),
                         f"`{column.canonical_name}`",
-                        column.inferred_type,
+                        str(
+                            APPROVED_COLUMN_RULES.get(column.raw_header, {}).get(
+                                "type", column.inferred_type
+                            )
+                        ),
                         f"{column.null_rate:.2%}",
                         f"{column.placeholder_rate:.2%}",
                         f"{column.missing_rate:.2%}",
@@ -467,13 +597,17 @@ def render_data_dictionary(profile: WorkbookProfile) -> str:
         lines.append("")
     lines.extend(
         [
-            "## Review gate",
+            "## Approved interpretation rules",
             "",
+            "- Operational hierarchy: Region → Business Hub → Feeder → DSS.",
+            "- State is an independent geographic attribute and filter, not Region's parent.",
+            "- V1 exposure is limited to Oyo, Ogun, and Kwara; all states remain staged.",
+            "- Feeder-pillar metering is not customer metering.",
             (
-                "Do not use these draft mappings for schema, ingest, KPIs, or AI tools until "
-                "the raw headers, canonical names, types, placeholder rules, allowed values, "
-                "and business definitions are reviewed and approved."
+                "- Loading, workflow fields, survey-canvas coordinates, and incomplete "
+                "timestamps are excluded from analytics."
             ),
+            "- Raw source values are preserved alongside cleaned values.",
             "",
         ]
     )
@@ -481,51 +615,84 @@ def render_data_dictionary(profile: WorkbookProfile) -> str:
 
 
 def column_map_payload(profile: WorkbookProfile) -> dict[str, Any]:
-    """Build a draft mapping payload without observed source values."""
+    """Build the approved mapping payload without observed source values."""
 
     return {
         "version": 1,
-        "status": "draft_pending_owner_review",
+        "status": "approved_for_phase_1_ingest",
         "source_snapshot": profile.source_name,
-        "default_placeholders": ["", "whitespace", "N/A", "NA", "-", "--", "null"],
+        "raw_values_preserved": True,
+        "default_placeholders": [
+            "",
+            "whitespace",
+            "N/A",
+            "NA",
+            "-",
+            "--",
+            "NULL",
+            "NUL",
+            "NIL",
+            "NILL",
+            "NOT AVAILABLE",
+            "UNKNOWN",
+            "NOT KNOWN",
+            "NOT YET",
+        ],
+        "not_applicable_tokens": ["NOT APPLICABLE"],
+        "geographic_scope": {
+            "v1_states": ["OYO", "OGUN", "KWARA"],
+            "all_states_retained_in_staging": True,
+        },
+        "operational_hierarchy": ["region", "business_hub", "feeder", "dss"],
+        "state_role": "independent_geographic_attribute_and_filter",
         "sheets": [
             {
                 "sheet_name": sheet.sheet_name,
                 "header_row": sheet.header_row,
                 "source_row_count": sheet.source_row_count,
                 "populated_header_count": sheet.populated_header_count,
-                "columns": [
-                    {
-                        "raw_header": column.raw_header,
-                        "canonical_name": column.canonical_name,
-                        "type": column.inferred_type,
-                        "nullable": column.missing_rate > 0,
-                        "placeholder_rule": "default",
-                        "allowed_values": "pending_owner_review",
-                        "business_definition": "pending_owner_review",
-                        "profile": {
-                            key: value
-                            for key, value in asdict(column).items()
-                            if key
-                            in {
-                                "position",
-                                "row_count",
-                                "null_count",
-                                "placeholder_count",
-                                "usable_count",
-                                "distinct_count",
-                                "null_rate",
-                                "placeholder_rate",
-                                "missing_rate",
-                                "pattern_summary",
-                            }
-                        },
-                    }
-                    for column in sheet.columns
-                ],
+                "columns": [_column_map_entry(column) for column in sheet.columns],
             }
             for sheet in profile.sheets
         ],
+    }
+
+
+def _column_map_entry(column: ColumnProfile) -> dict[str, Any]:
+    """Merge the aggregate profile with owner-approved field rules."""
+
+    approved = APPROVED_COLUMN_RULES.get(column.raw_header, {})
+    return {
+        "raw_header": column.raw_header,
+        "canonical_name": column.canonical_name,
+        "type": approved.get("type", column.inferred_type),
+        "nullable": column.missing_rate > 0,
+        "placeholder_rule": "default",
+        "raw_preserved": True,
+        "allowed_values": approved.get("allowed_values", "unrestricted"),
+        "business_definition": approved.get("business_definition", "source field as recorded"),
+        "profile": {
+            key: value
+            for key, value in asdict(column).items()
+            if key
+            in {
+                "position",
+                "row_count",
+                "null_count",
+                "placeholder_count",
+                "usable_count",
+                "distinct_count",
+                "null_rate",
+                "placeholder_rate",
+                "missing_rate",
+                "pattern_summary",
+            }
+        },
+        **{
+            key: value
+            for key, value in approved.items()
+            if key not in {"type", "allowed_values", "business_definition"}
+        },
     }
 
 
