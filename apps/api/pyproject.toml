@@ -11,6 +11,9 @@ dependencies = [
   "pyyaml==6.0.4",
   "python-dotenv==1.2.4",
   "uvicorn==0.54.0",
+  "sqlalchemy==2.0.58",
+  "alembic==1.20.1",
+  "psycopg[binary]==3.3.9",
 ]
 
 [dependency-groups]

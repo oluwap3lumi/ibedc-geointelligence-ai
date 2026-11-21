@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     database_url: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    v1_states: tuple[str, ...] = ("OYO", "OGUN", "KWARA")
+    data_snapshot_date: str = "2026-10-30"
 
     model_config = SettingsConfigDict(
         env_file=".env",
