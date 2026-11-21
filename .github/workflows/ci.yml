@@ -47,10 +47,10 @@ jobs:
         run: uv sync --locked --python 3.12
       - name: Lint
         working-directory: apps/api
-        run: uv run --locked ruff check .
+        run: uv run --locked ruff check . ../../scripts
       - name: Check formatting
         working-directory: apps/api
-        run: uv run --locked ruff format --check .
+        run: uv run --locked ruff format --check . ../../scripts
       - name: Type-check
         working-directory: apps/api
         run: uv run --locked mypy

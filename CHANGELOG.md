@@ -14,3 +14,4 @@ All notable changes to this project will be documented in this file. The format 
 - Ruff, mypy, pytest, ESLint, Prettier, Vitest, and Playwright quality gates.
 - Pre-commit privacy enforcement and fixtures-only CI workflow.
 - Architecture decision record and Phase 0 documentation baseline.
+- Privacy-safe workbook profiler, generated aggregate data dictionary, and draft column map.

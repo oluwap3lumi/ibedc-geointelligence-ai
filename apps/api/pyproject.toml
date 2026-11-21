@@ -5,7 +5,10 @@ description = "Read-only API for IBEDC GeoIntelligence AI."
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi==0.163.1",
+  "openpyxl==3.1.5",
+  "polars==2.1.0",
   "pydantic-settings==2.16.3",
+  "pyyaml==6.0.4",
   "python-dotenv==1.2.4",
   "uvicorn==0.54.0",
 ]
@@ -16,6 +19,8 @@ dev = [
   "mypy==2.4.1",
   "pytest==9.2.0",
   "ruff==0.17.5",
+  "types-openpyxl==3.1.5.20250919",
+  "types-pyyaml==6.0.12.20250915",
 ]
 
 [tool.uv]
@@ -23,6 +28,7 @@ package = false
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
+pythonpath = ["../.."]
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -37,4 +43,4 @@ python_version = "3.12"
 strict = true
 pretty = true
 show_error_codes = true
-files = ["app", "tests"]
+files = ["app", "tests", "../../scripts"]
