@@ -44,3 +44,14 @@ transition duration under `prefers-reduced-motion: reduce`.
 - All future data views require loading, empty, error, and retry states.
 - Data formatting uses `en-NG`; partial metrics show `used of eligible records`.
 - Provisional rating values must say `probable MVA` until the unit is confirmed.
+
+## Application shell
+
+The responsive shell preserves its desktop sidebar preference under
+`ibedc-sidebar-collapsed`. Mobile navigation uses a dismissible overlay. The top bar identifies
+the active workspace and exposes theme and command controls. `Ctrl-K`/`Cmd-K` opens the pinned
+`cmdk` palette for route navigation, prepared asset searches, and common-question shortcuts.
+
+Route content remains server-rendered by default. Only pathname-aware shell interactions and the
+palette are client components. Shared loading, empty, and retryable error states provide live
+status semantics and preserve reduced-motion behavior.

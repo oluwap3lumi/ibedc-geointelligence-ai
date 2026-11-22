@@ -200,6 +200,18 @@
     letter-spacing: 0.17em;
     text-transform: uppercase;
   }
+
+  .command-group [cmdk-group-heading] {
+    @apply px-3 py-2 text-[0.65rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase;
+  }
+
+  [cmdk-dialog] {
+    @apply fixed inset-0 z-50;
+  }
+
+  .command-item {
+    @apply flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm outline-none data-[selected=true]:bg-secondary data-[selected=true]:text-foreground;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
