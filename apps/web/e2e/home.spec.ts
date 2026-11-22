@@ -153,8 +153,12 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await page.getByRole("button", { name: "Close detail drawer" }).click();
 
   await page.getByRole("link", { name: "Metering" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Metering & Infrastructure" })).toBeVisible();
-  await expect(page.getByRole("article").filter({ hasText: "Feeder pillars metered" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Metering & Infrastructure" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("article").filter({ hasText: "Feeder pillars metered" }).first(),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
