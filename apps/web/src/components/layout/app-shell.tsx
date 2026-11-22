@@ -31,6 +31,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((value) => !value);
@@ -49,6 +50,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       className="min-h-svh lg:grid"
       style={{ gridTemplateColumns: collapsed ? "5rem 1fr" : "17rem 1fr" }}
     >
+      <a
+        href="#main-content"
+        className="fixed top-2 left-2 z-[60] -translate-y-20 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:translate-y-0"
+      >
+        Skip to main content
+      </a>
       {mobileOpen && (
         <button
           className="fixed inset-0 z-30 bg-background/70 backdrop-blur-sm lg:hidden"
@@ -167,7 +174,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             AD
           </div>
         </header>
-        <main className="min-h-[calc(100svh-4.5rem)] p-4 sm:p-6 lg:p-8">{children}</main>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-h-[calc(100svh-4.5rem)] p-4 sm:p-6 lg:p-8"
+        >
+          {children}
+        </main>
       </div>
       <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>

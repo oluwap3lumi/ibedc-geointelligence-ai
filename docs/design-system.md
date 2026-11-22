@@ -109,3 +109,12 @@ Quality summaries and issue pages reuse the shared allowlisted asset filters. Se
 named-rule chips filter a bounded server-side issue table containing normalized context and rule
 metadata only. Each issue links to the unique cleaned row identity in the Asset Register; the
 detail drawer then shows its ingest batch, source row, and row-specific validation evidence.
+
+## View-state and keyboard contract
+
+Every data-backed Phase 2 workspace uses the shared live loading state, meaningful empty state,
+and retryable error state. Zero-record dashboard and metering scopes render guidance instead of
+empty charts. A skip link targets the main workspace, all native interactive elements receive a
+visible semantic focus ring, Escape closes mobile navigation and drawers, and drawer focus returns
+to its opener. Global reduced-motion CSS collapses animation and transition timing; animated KPI
+values also respect the browser preference.

@@ -85,12 +85,17 @@ function AssetDrawer({ rowId, onClose }: { rowId: number; onClose: () => void })
     enabled: Boolean(apiBase),
   });
   useEffect(() => {
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus();
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      previousFocus?.focus();
+    };
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50">
@@ -356,6 +361,7 @@ export function AssetRegister() {
                         key={column.id}
                         type="button"
                         disabled={!sortable}
+                        aria-pressed={sortable ? sortBy === field : undefined}
                         onClick={() => sortable && setSort(field)}
                         className="flex h-11 items-center gap-1 border-r border-border px-3 text-left text-xs font-semibold uppercase last:border-r-0 disabled:cursor-default"
                       >

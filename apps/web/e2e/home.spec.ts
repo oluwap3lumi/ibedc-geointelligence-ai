@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/v1/filters/options**", async (route) => {
     const url = new URL(route.request().url());
     const region = url.searchParams.get("region");
@@ -149,6 +150,11 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   });
   await page.goto("/");
 
+  await page.getByRole("link", { name: "Skip to main content" }).focus();
+  await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -176,10 +182,12 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   const sortRequest = page.waitForRequest((request) => request.url().includes("sort_by=dss_name"));
   await page.getByRole("button", { name: "DSS name" }).click();
   await sortRequest;
-  await page.getByRole("button", { name: /SYN-001 Synthetic DSS/i }).click();
+  const assetRow = page.getByRole("button", { name: /SYN-001 Synthetic DSS/i });
+  await assetRow.click();
   await expect(page.getByRole("dialog", { name: "Asset detail" })).toBeVisible();
   await expect(page.getByText("synthetic_check")).toBeVisible();
   await page.getByRole("button", { name: "Close detail drawer" }).click();
+  await expect(assetRow).toBeFocused();
 
   await page.getByRole("link", { name: "Metering" }).click();
   await expect(
@@ -197,4 +205,8 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const reducedDuration = await page
+    .getByRole("link", { name: "Command Centre" })
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration));
+  expect(reducedDuration).toBeLessThanOrEqual(0.001);
 });

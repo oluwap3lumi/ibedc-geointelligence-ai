@@ -21,6 +21,8 @@ All notable changes to this project will be documented in this file. The format 
   voltage, exact recorded ratings, regional breakdowns, coverage, and explicit guardrails.
 - Filter-aware Data Quality summary and issue drill-down with severity/rule selection and exact
   links to batch/source-row-traced Asset Register details.
+- Phase 2 state and accessibility hardening: skip navigation, global focus visibility, focus
+  restoration, zero-scope empty states, reduced-motion verification, and semantic state tests.
 
 ## [0.1.0] - 2026-11-22
 

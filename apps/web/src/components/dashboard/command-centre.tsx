@@ -5,7 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { EChart } from "@/components/charts/echart";
 import { useFilters } from "@/components/filters/filter-provider";
-import { ErrorState, LoadingState } from "@/components/states/view-states";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states/view-states";
 import type { components } from "@/lib/api-types";
 import {
   comparisonOption,
@@ -186,6 +186,13 @@ export function CommandCentre() {
       </div>
     );
   const { kpis, breakdowns } = data;
+  if (kpis.total_dss_records === 0)
+    return (
+      <EmptyState
+        title="No records in scope"
+        description="No V1 DSS records match the active filters. Clear or adjust the filters to continue."
+      />
+    );
   return (
     <div
       className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}

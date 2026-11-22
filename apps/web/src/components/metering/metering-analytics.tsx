@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleHelp, Gauge, RadioTower, ShieldAlert, Zap } from "lucide-react";
 import { EChart } from "@/components/charts/echart";
 import { useFilters } from "@/components/filters/filter-provider";
-import { ErrorState, LoadingState } from "@/components/states/view-states";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states/view-states";
 import type { components } from "@/lib/api-types";
 import { distributionOption, meteringComparisonOption, ratingOption } from "@/lib/chart-options";
 import { filterQuery } from "@/lib/filters";
@@ -86,6 +86,13 @@ export function MeteringAnalytics() {
   if (analytics.isPending) return <LoadingState label="Loading metering analytics" />;
   if (analytics.isError) return <ErrorState onRetry={() => void analytics.refetch()} />;
   const { kpis, breakdowns } = analytics.data;
+  if (kpis.total_dss_records === 0)
+    return (
+      <EmptyState
+        title="No infrastructure records in scope"
+        description="No V1 DSS records match the active filters. Clear or adjust the filters to continue."
+      />
+    );
   const metering = {
     metered: kpis.feeder_pillar_metering.counts.metered ?? 0,
     unmetered: kpis.feeder_pillar_metering.counts.unmetered ?? 0,
