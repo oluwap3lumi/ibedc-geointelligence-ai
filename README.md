@@ -6,9 +6,10 @@ Kwara, and an evidence-backed AI Data Copilot.
 
 ## Current status
 
-Phase 0 establishes the repository, local PostGIS stack, typed FastAPI health service, Next.js
-placeholder, privacy controls, tests, and CI. Data profiling and all business definitions begin in
-Phase 1 and require explicit review before schema or KPI implementation.
+Phase 1 is complete: the private workbook can be profiled and idempotently ingested into a
+traceable PostGIS schema, documented KPIs are exposed through read-only `/api/v1` endpoints, and
+CI validates migrations and ingest using only the 300-row synthetic fixture. Phase 2 has not
+started.
 
 ## Prerequisites
 
@@ -31,6 +32,18 @@ The default endpoints are:
 - Web: `http://localhost:3000`
 - API health: `http://localhost:8000/health`
 - PostgreSQL/PostGIS: `localhost:5432`
+
+Apply migrations and ingest the private workbook from the repository root:
+
+```text
+cd apps/api
+uv run alembic upgrade head
+cd ../..
+uv run --project apps/api python -m scripts.ingest --file "data/private/TECHNICAL DATA AS AT 30-10-2026.xlsx"
+```
+
+The ingest command logs aggregate reconciliation only. Re-running the identical file hash returns
+the existing batch without inserting rows.
 
 If port 3000 is occupied, set `WEB_PORT` in the ignored `.env` file.
 

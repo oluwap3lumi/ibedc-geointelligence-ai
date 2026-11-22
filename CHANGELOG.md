@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-22
+
 ### Added
 
 - Isolated monorepo with private-data and secret ignore rules.
@@ -15,3 +17,13 @@ All notable changes to this project will be documented in this file. The format 
 - Pre-commit privacy enforcement and fixtures-only CI workflow.
 - Architecture decision record and Phase 0 documentation baseline.
 - Privacy-safe workbook profiler, generated aggregate data dictionary, and draft column map.
+- Owner-approved missing-value, classification, hierarchy, coordinate, and scope rules.
+- PostGIS schema and Alembic migration for raw staging, cleaned DSS assets, ingest batches, and
+  named data-quality issues.
+- Hash-idempotent Polars/FastExcel ingest with raw-value traceability and synthetic known-answer
+  tests.
+- Documented KPI service with coverage for status, condition, feeder-pillar metering, voltage, and
+  provisional recorded rating.
+- Read-only `/api/v1` metadata, KPI, asset, data-quality, and filter endpoints with generated
+  TypeScript contracts.
+- Fixtures-only PostGIS CI integration test covering migration and two-run ingest idempotency.
