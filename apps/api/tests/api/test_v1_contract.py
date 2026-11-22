@@ -1,0 +1,42 @@
+"""Read-only Phase 1 OpenAPI and scope-guard tests."""
+
+from collections.abc import Iterator
+from typing import cast
+
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.db.dependencies import get_db_session
+from app.main import create_app
+
+
+def _unused_session() -> Iterator[Session]:
+    yield cast(Session, object())
+
+
+def test_v1_routes_are_get_only() -> None:
+    application = create_app(Settings(app_env="test"))
+    schema = application.openapi()
+    expected = {
+        "/api/v1/meta",
+        "/api/v1/kpis",
+        "/api/v1/assets",
+        "/api/v1/assets/{asset_id}",
+        "/api/v1/data-quality/summary",
+        "/api/v1/filters/options",
+    }
+    assert expected <= set(schema["paths"])
+    for path in expected:
+        assert set(schema["paths"][path]) == {"get"}
+
+
+def test_out_of_scope_state_is_rejected_before_query() -> None:
+    application = create_app(Settings(app_env="test"))
+    application.dependency_overrides[get_db_session] = _unused_session
+    client = TestClient(application)
+
+    response = client.get("/api/v1/kpis", params={"state": "OSUN"})
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "State is outside the configured V1 scope"
