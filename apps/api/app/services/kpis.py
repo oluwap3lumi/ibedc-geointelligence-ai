@@ -1,0 +1,151 @@
+"""Documented Phase 1 KPI calculations with explicit coverage."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Select, func, select
+from sqlalchemy.orm import Session
+
+from app.db.models import AssetDss
+
+
+class KpiFilters(BaseModel):
+    """Allowlisted filters shared by Phase 1 analytical services."""
+
+    model_config = ConfigDict(frozen=True)
+
+    states: tuple[str, ...] = ("OYO", "OGUN", "KWARA")
+    region: str | None = None
+    business_hub_id: str | None = None
+    feeder_id: str | None = None
+    status: str | None = None
+    condition: str | None = None
+    voltage_level: str | None = None
+    feeder_pillar_metering: str | None = None
+
+
+class Coverage(BaseModel):
+    """Inspectable metric coverage, never an extrapolation."""
+
+    used: int = Field(ge=0)
+    eligible: int = Field(ge=0)
+    percent: float = Field(ge=0, le=100)
+    note: str
+
+
+class DistributionMetric(BaseModel):
+    """Categorical counts plus classification coverage."""
+
+    counts: dict[str, int]
+    coverage: Coverage
+
+
+class RatingMetric(BaseModel):
+    """Provisional source-rating sum with unconfirmed units."""
+
+    total: Decimal
+    unit: str = "probable MVA - unit unconfirmed"
+    coverage: Coverage
+
+
+class KpiSnapshot(BaseModel):
+    """Phase 1 KPI payload used by API and later reports."""
+
+    total_dss_records: int
+    status: DistributionMetric
+    condition: DistributionMetric
+    feeder_pillar_metering: DistributionMetric
+    voltage_level: DistributionMetric
+    recorded_transformer_rating: RatingMetric
+    filters: KpiFilters
+
+
+def _coverage(used: int, eligible: int, noun: str) -> Coverage:
+    percent = round((used / eligible * 100) if eligible else 0.0, 2)
+    return Coverage(
+        used=used,
+        eligible=eligible,
+        percent=percent,
+        note=f"{used:,} of {eligible:,} scoped records have {noun}",
+    )
+
+
+def _filtered_query(filters: KpiFilters) -> Select[Any]:
+    query = select(
+        AssetDss.state,
+        AssetDss.region,
+        AssetDss.business_hub_id,
+        AssetDss.feeder_id,
+        AssetDss.status,
+        AssetDss.condition,
+        AssetDss.voltage_level,
+        AssetDss.feeder_pillar_metering,
+        AssetDss.rating_mva_unconfirmed,
+    )
+    if filters.states:
+        query = query.where(AssetDss.state.in_(filters.states))
+    for column, value in (
+        (AssetDss.region, filters.region),
+        (AssetDss.business_hub_id, filters.business_hub_id),
+        (AssetDss.feeder_id, filters.feeder_id),
+        (AssetDss.status, filters.status),
+        (AssetDss.condition, filters.condition),
+        (AssetDss.voltage_level, filters.voltage_level),
+        (AssetDss.feeder_pillar_metering, filters.feeder_pillar_metering),
+    ):
+        if value is not None:
+            query = query.where(column == value)
+    return query
+
+
+def _distribution(
+    session: Session,
+    query: Select[Any],
+    field_name: str,
+    classified_values: frozenset[str],
+) -> DistributionMetric:
+    subquery = query.subquery()
+    field = subquery.c[field_name]
+    rows = session.execute(select(field, func.count()).group_by(field)).all()
+    counts = {str(value) if value is not None else "unknown": count for value, count in rows}
+    eligible = sum(counts.values())
+    used = sum(count for value, count in counts.items() if value in classified_values)
+    return DistributionMetric(
+        counts=counts,
+        coverage=_coverage(used, eligible, f"classified {field_name.replace('_', ' ')}"),
+    )
+
+
+def get_kpis(session: Session, filters: KpiFilters | None = None) -> KpiSnapshot:
+    """Calculate all documented Phase 1 KPIs from one allowlisted scope."""
+
+    resolved = filters or KpiFilters()
+    query = _filtered_query(resolved)
+    subquery = query.subquery()
+    total = session.scalar(select(func.count()).select_from(subquery)) or 0
+    rating_total, rating_used = session.execute(
+        select(
+            func.coalesce(func.sum(subquery.c.rating_mva_unconfirmed), 0),
+            func.count(subquery.c.rating_mva_unconfirmed),
+        )
+    ).one()
+    return KpiSnapshot(
+        total_dss_records=total,
+        status=_distribution(session, query, "status", frozenset({"active", "inactive"})),
+        condition=_distribution(session, query, "condition", frozenset({"good", "bad"})),
+        feeder_pillar_metering=_distribution(
+            session,
+            query,
+            "feeder_pillar_metering",
+            frozenset({"metered", "unmetered"}),
+        ),
+        voltage_level=_distribution(session, query, "voltage_level", frozenset({"11_kv", "33_kv"})),
+        recorded_transformer_rating=RatingMetric(
+            total=Decimal(rating_total),
+            coverage=_coverage(rating_used, total, "valid recorded rating data"),
+        ),
+        filters=resolved,
+    )
