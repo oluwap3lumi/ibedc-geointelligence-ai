@@ -104,6 +104,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/data-quality/issues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Data Quality Issues
+     * @description Return validation issues linked to exact register rows.
+     */
+    get: operations["read_data_quality_issues_api_v1_data_quality_issues_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/data-quality/summary": {
     parameters: {
       query?: never;
@@ -380,6 +400,68 @@ export interface components {
       rule_id: string;
       /** Severity */
       severity: string;
+    };
+    /**
+     * DataQualityIssuePage
+     * @description Bounded quality-issue drill-down page.
+     */
+    DataQualityIssuePage: {
+      /** Page */
+      page: number;
+      /** Page Size */
+      page_size: number;
+      /** Rows */
+      rows: components["schemas"]["DataQualityIssueRow"][];
+      /** Total */
+      total: number;
+    };
+    /**
+     * DataQualityIssueRow
+     * @description Quality issue joined to minimal normalized register context.
+     */
+    DataQualityIssueRow: {
+      /** Asset Id */
+      asset_id: string | null;
+      /** Detail */
+      detail: string;
+      /** Dss Name */
+      dss_name: string | null;
+      /** Field Name */
+      field_name: string | null;
+      /** Id */
+      id: number;
+      /** Region */
+      region: string | null;
+      /** Row Id */
+      row_id: number;
+      /** Rule Id */
+      rule_id: string;
+      /** Severity */
+      severity: string;
+      /** Source Row */
+      source_row: number | null;
+      /** State */
+      state: string | null;
+    };
+    /**
+     * DataQualityRuleSummary
+     * @description Aggregate count for one named rule and severity.
+     */
+    DataQualityRuleSummary: {
+      /** Count */
+      count: number;
+      /** Rule Id */
+      rule_id: string;
+      /** Severity */
+      severity: string;
+    };
+    /**
+     * DataQualitySummary
+     * @description Filter-aware named-rule counts.
+     */
+    DataQualitySummary: {
+      /** Rules */
+      rules: components["schemas"]["DataQualityRuleSummary"][];
     };
     /**
      * DistributionMetric
@@ -712,9 +794,22 @@ export interface operations {
       };
     };
   };
-  read_data_quality_summary_api_v1_data_quality_summary_get: {
+  read_data_quality_issues_api_v1_data_quality_issues_get: {
     parameters: {
-      query?: never;
+      query?: {
+        page?: number;
+        page_size?: number;
+        rule_id?: string | null;
+        severity?: ("info" | "warning" | "error") | null;
+        state?: string | null;
+        region?: string | null;
+        business_hub_id?: string | null;
+        feeder_id?: string | null;
+        status?: string | null;
+        condition?: string | null;
+        voltage_level?: string | null;
+        feeder_pillar_metering?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -727,9 +822,54 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["DataQualityIssuePage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_data_quality_summary_api_v1_data_quality_summary_get: {
+    parameters: {
+      query?: {
+        state?: string | null;
+        region?: string | null;
+        business_hub_id?: string | null;
+        feeder_id?: string | null;
+        status?: string | null;
+        condition?: string | null;
+        voltage_level?: string | null;
+        feeder_pillar_metering?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DataQualitySummary"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

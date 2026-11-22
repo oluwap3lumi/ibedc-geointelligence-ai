@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useFilters } from "@/components/filters/filter-provider";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states/view-states";
 import type { components } from "@/lib/api-types";
@@ -192,6 +193,8 @@ function AssetDrawer({ rowId, onClose }: { rowId: number; onClose: () => void })
 
 export function AssetRegister() {
   const { filters } = useFilters();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -199,7 +202,22 @@ export function AssetRegister() {
   const [direction, setDirection] = useState<"asc" | "desc">("asc");
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
-  const [selectedRow, setSelectedRow] = useState<number | null>(null);
+  const [selectedRow, setSelectedRow] = useState<number | null>(() => {
+    const value = Number(searchParams.get("row"));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  });
+  const showRow = (rowId: number) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("row", String(rowId));
+    router.replace(`?${next}`, { scroll: false });
+    setSelectedRow(rowId);
+  };
+  const closeRow = () => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("row");
+    router.replace(next.toString() ? `?${next}` : "/assets", { scroll: false });
+    setSelectedRow(null);
+  };
   const query = useQuery<AssetPage>({
     queryKey: ["assets", filters, page, pageSize, sortBy, direction, search],
     queryFn: async () => {
@@ -364,7 +382,7 @@ export function AssetRegister() {
                         <button
                           key={row.id}
                           type="button"
-                          onClick={() => setSelectedRow(row.original.id)}
+                          onClick={() => showRow(row.original.id)}
                           className="absolute left-0 grid w-full border-b border-border/60 text-left text-sm hover:bg-primary/6 focus-visible:bg-primary/10 focus-visible:outline-none"
                           style={{
                             transform: `translateY(${item.start}px)`,
@@ -430,9 +448,7 @@ export function AssetRegister() {
           </>
         )}
       </section>
-      {selectedRow !== null && (
-        <AssetDrawer rowId={selectedRow} onClose={() => setSelectedRow(null)} />
-      )}
+      {selectedRow !== null && <AssetDrawer rowId={selectedRow} onClose={closeRow} />}
     </>
   );
 }

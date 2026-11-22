@@ -118,6 +118,35 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
     }
     await route.fulfill({ json: { rows: [asset], total: 1, page: 1, page_size: 50 } });
   });
+  await page.route("**/api/v1/data-quality/summary**", async (route) => {
+    await route.fulfill({
+      json: { rules: [{ rule_id: "synthetic_check", severity: "warning", count: 1 }] },
+    });
+  });
+  await page.route("**/api/v1/data-quality/issues**", async (route) => {
+    await route.fulfill({
+      json: {
+        rows: [
+          {
+            id: 1,
+            row_id: 1,
+            asset_id: "SYN-001",
+            dss_name: "Synthetic DSS",
+            state: "OYO",
+            region: "REGION ALPHA",
+            source_row: 2,
+            rule_id: "synthetic_check",
+            severity: "warning",
+            field_name: "condition",
+            detail: "Deliberately seeded synthetic test flag",
+          },
+        ],
+        total: 1,
+        page: 1,
+        page_size: 50,
+      },
+    });
+  });
   await page.goto("/");
 
   await expect(
@@ -159,6 +188,12 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await expect(
     page.getByRole("article").filter({ hasText: "Feeder pillars metered" }).first(),
   ).toBeVisible();
+
+  await page.getByRole("link", { name: "Data Quality" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Data Quality" })).toBeVisible();
+  await page.getByRole("link", { name: "SYN-001" }).click();
+  await expect(page.getByRole("dialog", { name: "Asset detail" })).toBeVisible();
+  await page.getByRole("button", { name: "Close detail drawer" }).click();
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

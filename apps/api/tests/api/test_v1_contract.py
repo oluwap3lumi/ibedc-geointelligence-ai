@@ -28,6 +28,7 @@ def test_v1_routes_are_get_only() -> None:
         "/api/v1/assets/rows/{row_id}",
         "/api/v1/assets/export.csv",
         "/api/v1/data-quality/summary",
+        "/api/v1/data-quality/issues",
         "/api/v1/filters/options",
     }
     assert expected <= set(schema["paths"])

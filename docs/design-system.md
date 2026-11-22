@@ -102,3 +102,10 @@ mistaken for metered infrastructure.
 Infrastructure views are limited to the approved high-side voltage and exact recorded-rating
 fields. Transformer loading, inferred ownership, manufacture/installation years, and unconfirmed
 unit-based calculations remain explicitly excluded.
+
+## Data Quality workspace
+
+Quality summaries and issue pages reuse the shared allowlisted asset filters. Severity cards and
+named-rule chips filter a bounded server-side issue table containing normalized context and rule
+metadata only. Each issue links to the unique cleaned row identity in the Asset Register; the
+detail drawer then shows its ingest batch, source row, and row-specific validation evidence.

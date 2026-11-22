@@ -67,6 +67,41 @@ class DataQualityFlag(BaseModel):
     detail: str
 
 
+class DataQualityRuleSummary(BaseModel):
+    """Aggregate count for one named rule and severity."""
+
+    rule_id: str
+    severity: str
+    count: int = Field(ge=0)
+
+
+class DataQualitySummary(BaseModel):
+    """Filter-aware named-rule counts."""
+
+    rules: list[DataQualityRuleSummary]
+
+
+class DataQualityIssueRow(DataQualityFlag):
+    """Quality issue joined to minimal normalized register context."""
+
+    id: int
+    row_id: int
+    asset_id: str | None
+    dss_name: str | None
+    state: str | None
+    region: str | None
+    source_row: int | None
+
+
+class DataQualityIssuePage(BaseModel):
+    """Bounded quality-issue drill-down page."""
+
+    rows: list[DataQualityIssueRow]
+    total: int = Field(ge=0)
+    page: int = Field(ge=1)
+    page_size: int = Field(ge=1, le=200)
+
+
 class AssetDetail(AssetSummary):
     """One uniquely identified register row with traceability and quality flags."""
 
@@ -267,7 +302,9 @@ def iter_assets_for_export(
     yield from (dict(row) for row in result)
 
 
-def data_quality_summary(session: Session, v1_states: tuple[str, ...]) -> dict[str, Any]:
+def data_quality_summary(
+    session: Session, v1_states: tuple[str, ...], filters: AssetFilters | None = None
+) -> DataQualitySummary:
     """Count issues by named rule and severity within V1 scope."""
 
     rows = session.execute(
@@ -277,16 +314,73 @@ def data_quality_summary(session: Session, v1_states: tuple[str, ...]) -> dict[s
             (AssetDss.ingest_batch_id == DataQualityIssue.ingest_batch_id)
             & (AssetDss.source_row == DataQualityIssue.source_row),
         )
-        .where(AssetDss.state.in_(v1_states))
+        .where(*_conditions(filters or AssetFilters(), v1_states))
         .group_by(DataQualityIssue.rule_id, DataQualityIssue.severity)
         .order_by(DataQualityIssue.rule_id)
     ).all()
-    return {
-        "rules": [
-            {"rule_id": rule_id, "severity": severity, "count": count}
+    return DataQualitySummary(
+        rules=[
+            DataQualityRuleSummary(rule_id=rule_id, severity=severity, count=count)
             for rule_id, severity, count in rows
         ]
-    }
+    )
+
+
+def list_data_quality_issues(
+    session: Session,
+    filters: AssetFilters,
+    *,
+    v1_states: tuple[str, ...],
+    page: int,
+    page_size: int,
+    rule_id: str | None = None,
+    severity: str | None = None,
+) -> DataQualityIssuePage:
+    """Return a bounded issue page joined to exact cleaned rows."""
+
+    conditions = _conditions(filters, v1_states)
+    if rule_id:
+        conditions.append(DataQualityIssue.rule_id == rule_id)
+    if severity:
+        conditions.append(DataQualityIssue.severity == severity)
+    join_on = (AssetDss.ingest_batch_id == DataQualityIssue.ingest_batch_id) & (
+        AssetDss.source_row == DataQualityIssue.source_row
+    )
+    total = (
+        session.scalar(
+            select(func.count())
+            .select_from(DataQualityIssue)
+            .join(AssetDss, join_on)
+            .where(*conditions)
+        )
+        or 0
+    )
+    rows = session.execute(
+        select(
+            DataQualityIssue.id,
+            AssetDss.id.label("row_id"),
+            AssetDss.asset_id,
+            AssetDss.dss_name,
+            AssetDss.state,
+            AssetDss.region,
+            DataQualityIssue.source_row,
+            DataQualityIssue.rule_id,
+            DataQualityIssue.severity,
+            DataQualityIssue.field_name,
+            DataQualityIssue.detail,
+        )
+        .join(AssetDss, join_on)
+        .where(*conditions)
+        .order_by(DataQualityIssue.severity, DataQualityIssue.rule_id, DataQualityIssue.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    ).mappings()
+    return DataQualityIssuePage(
+        rows=[DataQualityIssueRow.model_validate(dict(row)) for row in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
 
 
 def filter_options(

@@ -16,6 +16,8 @@ from app.services.assets import (
     AssetDetail,
     AssetFilters,
     AssetPage,
+    DataQualityIssuePage,
+    DataQualitySummary,
     FilterOptions,
     data_quality_summary,
     filter_options,
@@ -23,6 +25,7 @@ from app.services.assets import (
     get_asset_row,
     iter_assets_for_export,
     list_assets,
+    list_data_quality_issues,
     metadata,
 )
 from app.services.kpis import (
@@ -259,13 +262,80 @@ def read_asset(
     return result
 
 
-@router.get("/data-quality/summary", tags=["data-quality"])
+@router.get("/data-quality/summary", response_model=DataQualitySummary, tags=["data-quality"])
 def read_data_quality_summary(
-    session: DatabaseSession, settings: ApplicationSettings
-) -> dict[str, Any]:
+    session: DatabaseSession,
+    settings: ApplicationSettings,
+    state: str | None = None,
+    region: str | None = None,
+    business_hub_id: str | None = None,
+    feeder_id: str | None = None,
+    status: str | None = None,
+    condition: str | None = None,
+    voltage_level: str | None = None,
+    feeder_pillar_metering: str | None = None,
+) -> DataQualitySummary:
     """Return counts for each named validation rule."""
 
-    return data_quality_summary(session, settings.v1_states)
+    normalized_state = state.upper() if state else None
+    if normalized_state is not None and normalized_state not in settings.v1_states:
+        raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
+    return data_quality_summary(
+        session,
+        settings.v1_states,
+        AssetFilters(
+            state=normalized_state,
+            region=region,
+            business_hub_id=business_hub_id,
+            feeder_id=feeder_id,
+            status=status,
+            condition=condition,
+            voltage_level=voltage_level,
+            feeder_pillar_metering=feeder_pillar_metering,
+        ),
+    )
+
+
+@router.get("/data-quality/issues", response_model=DataQualityIssuePage, tags=["data-quality"])
+def read_data_quality_issues(
+    session: DatabaseSession,
+    settings: ApplicationSettings,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
+    rule_id: str | None = None,
+    severity: Literal["info", "warning", "error"] | None = None,
+    state: str | None = None,
+    region: str | None = None,
+    business_hub_id: str | None = None,
+    feeder_id: str | None = None,
+    status: str | None = None,
+    condition: str | None = None,
+    voltage_level: str | None = None,
+    feeder_pillar_metering: str | None = None,
+) -> DataQualityIssuePage:
+    """Return validation issues linked to exact register rows."""
+
+    normalized_state = state.upper() if state else None
+    if normalized_state is not None and normalized_state not in settings.v1_states:
+        raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
+    return list_data_quality_issues(
+        session,
+        AssetFilters(
+            state=normalized_state,
+            region=region,
+            business_hub_id=business_hub_id,
+            feeder_id=feeder_id,
+            status=status,
+            condition=condition,
+            voltage_level=voltage_level,
+            feeder_pillar_metering=feeder_pillar_metering,
+        ),
+        v1_states=settings.v1_states,
+        page=page,
+        page_size=page_size,
+        rule_id=rule_id,
+        severity=severity,
+    )
 
 
 @router.get("/filters/options", response_model=FilterOptions, tags=["metadata"])

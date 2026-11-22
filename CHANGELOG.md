@@ -19,6 +19,8 @@ All notable changes to this project will be documented in this file. The format 
   filter-respecting CSV export, and row-traceable detail drawers with data-quality evidence.
 - Metering and Infrastructure analytics with metered/unmetered/unknown comparisons, high-side
   voltage, exact recorded ratings, regional breakdowns, coverage, and explicit guardrails.
+- Filter-aware Data Quality summary and issue drill-down with severity/rule selection and exact
+  links to batch/source-row-traced Asset Register details.
 
 ## [0.1.0] - 2026-11-22
 
