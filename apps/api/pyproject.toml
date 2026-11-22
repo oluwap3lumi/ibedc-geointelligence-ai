@@ -14,6 +14,7 @@ dependencies = [
   "sqlalchemy==2.0.58",
   "alembic==1.20.1",
   "psycopg[binary]==3.3.9",
+  "fastexcel==0.21.0",
 ]
 
 [dependency-groups]
