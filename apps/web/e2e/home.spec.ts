@@ -55,7 +55,9 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
       active: 7,
       inactive: 2,
       unknown_status: 1,
+      metered: 6,
       unmetered: 3,
+      unknown_metering: 1,
     };
     await route.fulfill({
       json: {
@@ -149,6 +151,10 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await expect(page.getByRole("dialog", { name: "Asset detail" })).toBeVisible();
   await expect(page.getByText("synthetic_check")).toBeVisible();
   await page.getByRole("button", { name: "Close detail drawer" }).click();
+
+  await page.getByRole("link", { name: "Metering" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Metering & Infrastructure" })).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "Feeder pillars metered" }).first()).toBeVisible();
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

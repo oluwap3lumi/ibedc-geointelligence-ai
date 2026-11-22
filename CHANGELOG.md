@@ -17,6 +17,8 @@ All notable changes to this project will be documented in this file. The format 
   ECharts comparisons, exact recorded-rating distribution, feeder analytics, and cross-filtering.
 - Server-paginated and virtualized Asset Register with search, sorting, column visibility,
   filter-respecting CSV export, and row-traceable detail drawers with data-quality evidence.
+- Metering and Infrastructure analytics with metered/unmetered/unknown comparisons, high-side
+  voltage, exact recorded ratings, regional breakdowns, coverage, and explicit guardrails.
 
 ## [0.1.0] - 2026-11-22
 

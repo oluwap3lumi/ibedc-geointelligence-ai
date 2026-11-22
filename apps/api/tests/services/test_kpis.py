@@ -50,4 +50,6 @@ def test_kpis_include_unknown_and_coverage() -> None:
     assert breakdowns.regions[0].active == 2
     assert breakdowns.feeders[0].key == "F1"
     assert breakdowns.feeders[0].unmetered == 1
+    assert breakdowns.feeders[0].metered == 1
+    assert breakdowns.feeders[0].unknown_metering == 0
     assert breakdowns.rating_coverage.used == 2

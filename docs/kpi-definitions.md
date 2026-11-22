@@ -79,6 +79,8 @@ dropped. Every API result includes `used`, `eligible`, and a coverage note.
 
 - State and Region comparisons group the filtered **DSS record count** by the recorded dimension
   and show active, inactive, and unknown-status components using the operating-status rules above.
+  Metering comparisons use the same groups and separately show metered, unmetered, and unknown
+  feeder-pillar classifications; unknown is never inferred as metered.
 - Feeder analytics group by feeder ID, display a recorded name for context, and show total DSS
   records and the unmetered feeder-pillar subset. The ten largest groups by record count are shown;
   identifier/name conflicts remain Data Quality issues and are not silently merged away.

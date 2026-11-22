@@ -72,7 +72,9 @@ class ComparisonRow(BaseModel):
     active: int = Field(ge=0)
     inactive: int = Field(ge=0)
     unknown_status: int = Field(ge=0)
+    metered: int = Field(ge=0)
     unmetered: int = Field(ge=0)
+    unknown_metering: int = Field(ge=0)
 
 
 class RatingDistributionRow(BaseModel):
@@ -197,6 +199,8 @@ def _comparison_rows(
     total = func.count()
     active_count = func.count().filter(subquery.c.status == "active")
     inactive_count = func.count().filter(subquery.c.status == "inactive")
+    metered_count = func.count().filter(subquery.c.feeder_pillar_metering == "metered")
+    unmetered_count = func.count().filter(subquery.c.feeder_pillar_metering == "unmetered")
     statement = (
         select(
             key,
@@ -205,7 +209,9 @@ def _comparison_rows(
             active_count,
             inactive_count,
             total - active_count - inactive_count,
-            func.count().filter(subquery.c.feeder_pillar_metering == "unmetered"),
+            metered_count,
+            unmetered_count,
+            total - metered_count - unmetered_count,
         )
         .where(key.is_not(None))
         .group_by(key)
@@ -221,11 +227,21 @@ def _comparison_rows(
             active=active,
             inactive=inactive,
             unknown_status=unknown,
+            metered=metered,
             unmetered=unmetered,
+            unknown_metering=unknown_metering,
         )
-        for value, recorded_label, count, active, inactive, unknown, unmetered in session.execute(
-            statement
-        )
+        for (
+            value,
+            recorded_label,
+            count,
+            active,
+            inactive,
+            unknown,
+            metered,
+            unmetered,
+            unknown_metering,
+        ) in session.execute(statement)
     ]
 
 

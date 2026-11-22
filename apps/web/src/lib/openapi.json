@@ -454,9 +454,19 @@
             "title": "Label",
             "type": "string"
           },
+          "metered": {
+            "minimum": 0.0,
+            "title": "Metered",
+            "type": "integer"
+          },
           "total": {
             "minimum": 0.0,
             "title": "Total",
+            "type": "integer"
+          },
+          "unknown_metering": {
+            "minimum": 0.0,
+            "title": "Unknown Metering",
             "type": "integer"
           },
           "unknown_status": {
@@ -470,7 +480,17 @@
             "type": "integer"
           }
         },
-        "required": ["key", "label", "total", "active", "inactive", "unknown_status", "unmetered"],
+        "required": [
+          "key",
+          "label",
+          "total",
+          "active",
+          "inactive",
+          "unknown_status",
+          "metered",
+          "unmetered",
+          "unknown_metering"
+        ],
         "title": "ComparisonRow",
         "type": "object"
       },

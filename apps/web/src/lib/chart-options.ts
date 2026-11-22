@@ -86,6 +86,38 @@ export function feederOption(rows: ComparisonRow[]): EChartsCoreOption {
   };
 }
 
+export function meteringComparisonOption(rows: ComparisonRow[]): EChartsCoreOption {
+  return {
+    aria: { enabled: true },
+    color: [colors[1], colors[2], colors[3]],
+    tooltip: { trigger: "axis" },
+    legend: { top: 0, textStyle: { color: text } },
+    grid: { left: 44, right: 14, top: 44, bottom: 62 },
+    xAxis: {
+      type: "category",
+      data: rows.map(({ label }) => label),
+      axisLabel: { color: text, rotate: rows.length > 4 ? 28 : 0, hideOverlap: true },
+      axisLine: { lineStyle: { color: grid } },
+    },
+    yAxis: { type: "value", axisLabel: { color: text }, splitLine: { lineStyle: { color: grid } } },
+    series: [
+      { name: "Metered", type: "bar", stack: "metering", data: rows.map(({ metered }) => metered) },
+      {
+        name: "Unmetered",
+        type: "bar",
+        stack: "metering",
+        data: rows.map(({ unmetered }) => unmetered),
+      },
+      {
+        name: "Unknown",
+        type: "bar",
+        stack: "metering",
+        data: rows.map(({ unknown_metering }) => unknown_metering),
+      },
+    ],
+  };
+}
+
 export function ratingOption(
   rows: components["schemas"]["RatingDistributionRow"][],
 ): EChartsCoreOption {

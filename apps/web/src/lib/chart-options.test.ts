@@ -15,7 +15,9 @@ describe("dashboard chart mappers", () => {
         active: 7,
         inactive: 2,
         unknown_status: 1,
+        metered: 5,
         unmetered: 4,
+        unknown_metering: 1,
       },
     ]);
     expect(JSON.stringify(option)).toContain('"data":[7]');

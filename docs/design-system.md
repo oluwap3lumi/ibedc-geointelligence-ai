@@ -91,3 +91,14 @@ duplicate asset IDs are never silently collapsed. Named quality flags are joined
 traceability pair. The Phase 2 mini-map is explicitly a placeholder and never plots fabricated
 coordinates. Filtered CSV streams directly from the read-only query and neutralizes spreadsheet
 formula prefixes.
+
+## Metering and infrastructure analytics
+
+Metering always means the recorded feeder-pillar installation status, never customer metering.
+Cards and charts preserve metered, unmetered, and unknown classifications and display classified
+coverage. State and Region comparisons stack all three buckets so unknown records cannot be
+mistaken for metered infrastructure.
+
+Infrastructure views are limited to the approved high-side voltage and exact recorded-rating
+fields. Transformer loading, inferred ownership, manufacture/installation years, and unconfirmed
+unit-based calculations remain explicitly excluded.

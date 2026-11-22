@@ -326,8 +326,12 @@ export interface components {
       key: string;
       /** Label */
       label: string;
+      /** Metered */
+      metered: number;
       /** Total */
       total: number;
+      /** Unknown Metering */
+      unknown_metering: number;
       /** Unknown Status */
       unknown_status: number;
       /** Unmetered */
