@@ -18,7 +18,13 @@ from app.services.assets import (
     list_assets,
     metadata,
 )
-from app.services.kpis import KpiFilters, KpiSnapshot, get_kpis
+from app.services.kpis import (
+    DashboardBreakdowns,
+    KpiFilters,
+    KpiSnapshot,
+    get_dashboard_breakdowns,
+    get_kpis,
+)
 
 router = APIRouter(prefix="/api/v1")
 DatabaseSession = Annotated[Session, Depends(get_db_session)]
@@ -51,6 +57,39 @@ def read_kpis(
     if any(value not in settings.v1_states for value in states):
         raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
     return get_kpis(
+        session,
+        KpiFilters(
+            states=states,
+            region=region,
+            business_hub_id=business_hub_id,
+            feeder_id=feeder_id,
+            status=status,
+            condition=condition,
+            voltage_level=voltage_level,
+            feeder_pillar_metering=feeder_pillar_metering,
+        ),
+    )
+
+
+@router.get("/dashboard/breakdowns", response_model=DashboardBreakdowns, tags=["analytics"])
+def read_dashboard_breakdowns(
+    session: DatabaseSession,
+    settings: ApplicationSettings,
+    state: str | None = None,
+    region: str | None = None,
+    business_hub_id: str | None = None,
+    feeder_id: str | None = None,
+    status: str | None = None,
+    condition: str | None = None,
+    voltage_level: str | None = None,
+    feeder_pillar_metering: str | None = None,
+) -> DashboardBreakdowns:
+    """Return documented supporting breakdowns for the dashboard."""
+
+    states = (state.upper(),) if state else settings.v1_states
+    if any(value not in settings.v1_states for value in states):
+        raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
+    return get_dashboard_breakdowns(
         session,
         KpiFilters(
             states=states,

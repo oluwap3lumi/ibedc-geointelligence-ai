@@ -9,6 +9,9 @@ import Home from "./page";
 vi.mock("@/components/filters/filter-bar", () => ({
   FilterBar: () => <div aria-label="Shared data filters" />,
 }));
+vi.mock("@/components/dashboard/command-centre", () => ({
+  CommandCentre: () => <div>Documented dashboard metrics</div>,
+}));
 
 describe("Command Centre route", () => {
   it("identifies the workspace and governed scope", () => {
@@ -20,6 +23,6 @@ describe("Command Centre route", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Command Centre");
     expect(screen.getByText(/Oyo, Ogun, and Kwara/i)).toBeInTheDocument();
-    expect(screen.getByText(/workspace ready/i)).toBeInTheDocument();
+    expect(screen.getByText(/documented dashboard metrics/i)).toBeInTheDocument();
   });
 });

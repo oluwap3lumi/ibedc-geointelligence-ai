@@ -75,6 +75,19 @@ dropped. Every API result includes `used`, `eligible`, and a coverage note.
 - `DSS_Owner` is labelled **Owner/site label (as recorded)** and is not an ownership KPI.
 - Feeder band is a grouping/filter dimension, not an outcome metric.
 
+### Executive dashboard breakdowns
+
+- State and Region comparisons group the filtered **DSS record count** by the recorded dimension
+  and show active, inactive, and unknown-status components using the operating-status rules above.
+- Feeder analytics group by feeder ID, display a recorded name for context, and show total DSS
+  records and the unmetered feeder-pillar subset. The ten largest groups by record count are shown;
+  identifier/name conflicts remain Data Quality issues and are not silently merged away.
+- Transformer rating distribution groups valid positive source ratings by their **exact recorded
+  value**. It shows the ten most frequent values, without inferred bins or conversion. The label
+  remains **probable MVA—unit unconfirmed**, and valid-rating coverage is always displayed.
+- These breakdowns reuse the active KPI filters and denominators. They are supporting views of the
+  six approved KPIs, not additional KPIs.
+
 ## Explicitly excluded
 
 - Transformer loading: approximately 99% missing and explicitly excluded from analytics.

@@ -44,6 +44,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/dashboard/breakdowns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Dashboard Breakdowns
+     * @description Return documented supporting breakdowns for the dashboard.
+     */
+    get: operations["read_dashboard_breakdowns_api_v1_dashboard_breakdowns_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/data-quality/summary": {
     parameters: {
       query?: never;
@@ -165,6 +185,26 @@ export interface components {
       total: number;
     };
     /**
+     * ComparisonRow
+     * @description Documented record counts for one comparison dimension value.
+     */
+    ComparisonRow: {
+      /** Active */
+      active: number;
+      /** Inactive */
+      inactive: number;
+      /** Key */
+      key: string;
+      /** Label */
+      label: string;
+      /** Total */
+      total: number;
+      /** Unknown Status */
+      unknown_status: number;
+      /** Unmetered */
+      unmetered: number;
+    };
+    /**
      * Coverage
      * @description Inspectable metric coverage, never an extrapolation.
      */
@@ -177,6 +217,22 @@ export interface components {
       percent: number;
       /** Used */
       used: number;
+    };
+    /**
+     * DashboardBreakdowns
+     * @description Supporting dashboard groupings calculated from the same filtered record scope.
+     */
+    DashboardBreakdowns: {
+      /** Exact Ratings */
+      exact_ratings: components["schemas"]["RatingDistributionRow"][];
+      /** Feeders */
+      feeders: components["schemas"]["ComparisonRow"][];
+      filters: components["schemas"]["KpiFilters"];
+      rating_coverage: components["schemas"]["Coverage"];
+      /** Regions */
+      regions: components["schemas"]["ComparisonRow"][];
+      /** States */
+      states: components["schemas"]["ComparisonRow"][];
     };
     /**
      * DistributionMetric
@@ -282,6 +338,16 @@ export interface components {
       voltage_level: components["schemas"]["DistributionMetric"];
     };
     /**
+     * RatingDistributionRow
+     * @description Count at one exact, unconverted recorded rating value.
+     */
+    RatingDistributionRow: {
+      /** Count */
+      count: number;
+      /** Rating */
+      rating: string;
+    };
+    /**
      * RatingMetric
      * @description Provisional source-rating sum with unconfirmed units.
      */
@@ -380,6 +446,44 @@ export interface operations {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_dashboard_breakdowns_api_v1_dashboard_breakdowns_get: {
+    parameters: {
+      query?: {
+        state?: string | null;
+        region?: string | null;
+        business_hub_id?: string | null;
+        feeder_id?: string | null;
+        status?: string | null;
+        condition?: string | null;
+        voltage_level?: string | null;
+        feeder_pillar_metering?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DashboardBreakdowns"];
         };
       };
       /** @description Validation Error */

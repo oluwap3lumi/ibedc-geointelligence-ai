@@ -67,3 +67,14 @@ Choices come from the read-only `/api/v1/filters/options` contract. The endpoint
 by the selected hub and returns recorded classification values; frontend source does not invent
 production options. Loading and service-error messages remain visible without discarding valid
 filters already present in the URL.
+
+## Dashboard charts
+
+Dashboard figures use the tree-shakeable Apache ECharts core with the SVG renderer, explicit-size
+containers, `ResizeObserver`, and instance disposal on unmount. Chart colours come from semantic
+theme tokens, while labels, legends, and accessible chart descriptions prevent colour-only
+communication. Condition always renders good, bad, and unknown buckets—even when one count is
+zero. Clicking a categorical condition, status, or metering segment applies the shared URL filter.
+
+Every partial metric displays the API-provided used/eligible coverage. Exact recorded transformer
+ratings are neither binned nor converted and retain the “probable MVA—unit unconfirmed” caveat.

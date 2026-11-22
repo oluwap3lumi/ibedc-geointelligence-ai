@@ -18,6 +18,61 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
       },
     });
   });
+  await page.route("**/api/v1/kpis**", async (route) => {
+    const coverage = {
+      used: 9,
+      eligible: 10,
+      percent: 90,
+      note: "9 of 10 synthetic records classified",
+    };
+    await route.fulfill({
+      json: {
+        total_dss_records: 10,
+        status: { counts: { active: 7, inactive: 2, unknown: 1 }, coverage },
+        condition: {
+          counts: { good: 5, bad: 1, unknown: 4 },
+          coverage: { ...coverage, used: 6, percent: 60 },
+        },
+        feeder_pillar_metering: { counts: { metered: 6, unmetered: 3, unknown: 1 }, coverage },
+        voltage_level: {
+          counts: { "11_kv": 8, "33_kv": 2 },
+          coverage: { ...coverage, used: 10, percent: 100 },
+        },
+        recorded_transformer_rating: {
+          total: "3.5",
+          unit: "probable MVA - unit unconfirmed",
+          coverage: { ...coverage, used: 8, percent: 80 },
+        },
+        filters: { states: ["OYO", "OGUN", "KWARA"] },
+      },
+    });
+  });
+  await page.route("**/api/v1/dashboard/breakdowns**", async (route) => {
+    const row = {
+      key: "OYO",
+      label: "OYO",
+      total: 10,
+      active: 7,
+      inactive: 2,
+      unknown_status: 1,
+      unmetered: 3,
+    };
+    await route.fulfill({
+      json: {
+        states: [row],
+        regions: [{ ...row, key: "REGION ALPHA", label: "REGION ALPHA" }],
+        feeders: [{ ...row, key: "F-01", label: "Synthetic Feeder" }],
+        exact_ratings: [{ rating: "0.5", count: 6 }],
+        rating_coverage: {
+          used: 8,
+          eligible: 10,
+          percent: 80,
+          note: "8 of 10 synthetic records have ratings",
+        },
+        filters: { states: ["OYO", "OGUN", "KWARA"] },
+      },
+    });
+  });
   await page.goto("/");
 
   await expect(
@@ -27,10 +82,11 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
     }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "DSS records" }).first()).toBeVisible();
 
   await page.getByLabel("State").selectOption("OYO");
   await expect(page).toHaveURL(/state=OYO/);
-  await page.getByLabel("Region").selectOption("REGION ALPHA");
+  await page.getByLabel("Region", { exact: true }).selectOption("REGION ALPHA");
   await expect(page).toHaveURL(/region=REGION(?:\+|%20)ALPHA/);
   await page.getByLabel("Business Hub").selectOption("H-01");
   await expect(page).toHaveURL(/business_hub_id=H-01/);

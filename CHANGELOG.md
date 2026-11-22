@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file. The format 
   keyboard command palette, all seven workspace routes, and accessible view states.
 - URL-synchronized geographic, operational-hierarchy, classification, voltage, and feeder-pillar
   metering filters shared across the Command Centre, Asset Register, and Metering workspaces.
+- Evidence-backed Executive Command Centre with documented KPI cards, explicit coverage badges,
+  ECharts comparisons, exact recorded-rating distribution, feeder analytics, and cross-filtering.
 
 ## [0.1.0] - 2026-11-22
 

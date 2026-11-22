@@ -63,6 +63,36 @@ class KpiSnapshot(BaseModel):
     filters: KpiFilters
 
 
+class ComparisonRow(BaseModel):
+    """Documented record counts for one comparison dimension value."""
+
+    key: str
+    label: str
+    total: int = Field(ge=0)
+    active: int = Field(ge=0)
+    inactive: int = Field(ge=0)
+    unknown_status: int = Field(ge=0)
+    unmetered: int = Field(ge=0)
+
+
+class RatingDistributionRow(BaseModel):
+    """Count at one exact, unconverted recorded rating value."""
+
+    rating: Decimal
+    count: int = Field(ge=0)
+
+
+class DashboardBreakdowns(BaseModel):
+    """Supporting dashboard groupings calculated from the same filtered record scope."""
+
+    states: list[ComparisonRow]
+    regions: list[ComparisonRow]
+    feeders: list[ComparisonRow]
+    exact_ratings: list[RatingDistributionRow]
+    rating_coverage: Coverage
+    filters: KpiFilters
+
+
 def _coverage(used: int, eligible: int, noun: str) -> Coverage:
     percent = round((used / eligible * 100) if eligible else 0.0, 2)
     return Coverage(
@@ -147,5 +177,88 @@ def get_kpis(session: Session, filters: KpiFilters | None = None) -> KpiSnapshot
             total=Decimal(rating_total),
             coverage=_coverage(rating_used, total, "valid recorded rating data"),
         ),
+        filters=resolved,
+    )
+
+
+def _comparison_rows(
+    session: Session,
+    query: Select[Any],
+    key_name: str,
+    *,
+    label_name: str | None = None,
+    limit: int | None = None,
+) -> list[ComparisonRow]:
+    """Group the filtered scope without changing KPI denominators."""
+
+    subquery = query.subquery()
+    key = subquery.c[key_name]
+    label = subquery.c[label_name] if label_name else key
+    total = func.count()
+    active_count = func.count().filter(subquery.c.status == "active")
+    inactive_count = func.count().filter(subquery.c.status == "inactive")
+    statement = (
+        select(
+            key,
+            func.min(label),
+            total,
+            active_count,
+            inactive_count,
+            total - active_count - inactive_count,
+            func.count().filter(subquery.c.feeder_pillar_metering == "unmetered"),
+        )
+        .where(key.is_not(None))
+        .group_by(key)
+        .order_by(total.desc(), key)
+    )
+    if limit is not None:
+        statement = statement.limit(limit)
+    return [
+        ComparisonRow(
+            key=str(value),
+            label=str(recorded_label or value),
+            total=count,
+            active=active,
+            inactive=inactive,
+            unknown_status=unknown,
+            unmetered=unmetered,
+        )
+        for value, recorded_label, count, active, inactive, unknown, unmetered in session.execute(
+            statement
+        )
+    ]
+
+
+def get_dashboard_breakdowns(
+    session: Session, filters: KpiFilters | None = None
+) -> DashboardBreakdowns:
+    """Return supporting comparison counts for the Executive Command Centre."""
+
+    resolved = filters or KpiFilters()
+    query = _filtered_query(resolved).add_columns(
+        AssetDss.feeder_name,
+    )
+    subquery = query.subquery()
+    total = session.scalar(select(func.count()).select_from(subquery)) or 0
+    rating_rows = session.execute(
+        select(subquery.c.rating_mva_unconfirmed, func.count())
+        .where(subquery.c.rating_mva_unconfirmed > 0)
+        .group_by(subquery.c.rating_mva_unconfirmed)
+        .order_by(func.count().desc(), subquery.c.rating_mva_unconfirmed.desc())
+        .limit(10)
+    )
+    rating_used = (
+        session.scalar(select(func.count(subquery.c.rating_mva_unconfirmed)).select_from(subquery))
+        or 0
+    )
+    return DashboardBreakdowns(
+        states=_comparison_rows(session, query, "state"),
+        regions=_comparison_rows(session, query, "region"),
+        feeders=_comparison_rows(session, query, "feeder_id", label_name="feeder_name", limit=10),
+        exact_ratings=[
+            RatingDistributionRow(rating=Decimal(rating), count=count)
+            for rating, count in rating_rows
+        ],
+        rating_coverage=_coverage(rating_used, total, "valid recorded rating data"),
         filters=resolved,
     )

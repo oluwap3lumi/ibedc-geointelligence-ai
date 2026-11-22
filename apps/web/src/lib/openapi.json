@@ -33,6 +33,47 @@
         "title": "AssetPage",
         "type": "object"
       },
+      "ComparisonRow": {
+        "description": "Documented record counts for one comparison dimension value.",
+        "properties": {
+          "active": {
+            "minimum": 0.0,
+            "title": "Active",
+            "type": "integer"
+          },
+          "inactive": {
+            "minimum": 0.0,
+            "title": "Inactive",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "unknown_status": {
+            "minimum": 0.0,
+            "title": "Unknown Status",
+            "type": "integer"
+          },
+          "unmetered": {
+            "minimum": 0.0,
+            "title": "Unmetered",
+            "type": "integer"
+          }
+        },
+        "required": ["key", "label", "total", "active", "inactive", "unknown_status", "unmetered"],
+        "title": "ComparisonRow",
+        "type": "object"
+      },
       "Coverage": {
         "description": "Inspectable metric coverage, never an extrapolation.",
         "properties": {
@@ -59,6 +100,48 @@
         },
         "required": ["used", "eligible", "percent", "note"],
         "title": "Coverage",
+        "type": "object"
+      },
+      "DashboardBreakdowns": {
+        "description": "Supporting dashboard groupings calculated from the same filtered record scope.",
+        "properties": {
+          "exact_ratings": {
+            "items": {
+              "$ref": "#/components/schemas/RatingDistributionRow"
+            },
+            "title": "Exact Ratings",
+            "type": "array"
+          },
+          "feeders": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            },
+            "title": "Feeders",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/KpiFilters"
+          },
+          "rating_coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            },
+            "title": "States",
+            "type": "array"
+          }
+        },
+        "required": ["states", "regions", "feeders", "exact_ratings", "rating_coverage", "filters"],
+        "title": "DashboardBreakdowns",
         "type": "object"
       },
       "DistributionMetric": {
@@ -329,6 +412,23 @@
           "filters"
         ],
         "title": "KpiSnapshot",
+        "type": "object"
+      },
+      "RatingDistributionRow": {
+        "description": "Count at one exact, unconverted recorded rating value.",
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "string"
+          }
+        },
+        "required": ["rating", "count"],
+        "title": "RatingDistributionRow",
         "type": "object"
       },
       "RatingMetric": {
@@ -658,6 +758,166 @@
         },
         "summary": "Read Asset",
         "tags": ["assets"]
+      }
+    },
+    "/api/v1/dashboard/breakdowns": {
+      "get": {
+        "description": "Return documented supporting breakdowns for the dashboard.",
+        "operationId": "read_dashboard_breakdowns_api_v1_dashboard_breakdowns_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_hub_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Hub Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "condition",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Condition"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voltage_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Voltage Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_pillar_metering",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Pillar Metering"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardBreakdowns"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Dashboard Breakdowns",
+        "tags": ["analytics"]
       }
     },
     "/api/v1/data-quality/summary": {

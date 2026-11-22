@@ -21,6 +21,7 @@ def test_v1_routes_are_get_only() -> None:
     expected = {
         "/api/v1/meta",
         "/api/v1/kpis",
+        "/api/v1/dashboard/breakdowns",
         "/api/v1/assets",
         "/api/v1/assets/{asset_id}",
         "/api/v1/data-quality/summary",
