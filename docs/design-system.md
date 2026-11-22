@@ -1,0 +1,46 @@
+# Design system
+
+Status: Phase 2 foundation implemented on 22 November 2026.
+
+## Direction
+
+**Premium Utility Intelligence Command Centre** uses an industrial control-room visual language:
+deep navy work surfaces, electric-blue operational focus, teal evidence accents, a restrained
+technical grid, and condensed display typography. Dark is the default; light is fully tokenized.
+
+## Typography
+
+- **Headings:** Barlow Condensed, weights 500–700.
+- **Interface and data:** IBM Plex Sans variable.
+- Fonts are loaded with `next/font`, self-hosted by Next.js, and exposed as CSS variables.
+
+## Semantic tokens
+
+Both themes define paired semantic surfaces and foregrounds for background, card, popover,
+primary, secondary, muted, accent, sidebar, success, warning, danger, borders, inputs, and focus
+rings. Components consume semantic names rather than fixed colours.
+
+The six chart tokens follow a colour-blind-conscious order: blue, teal, amber, violet, green, red.
+Charts must additionally use labels, shapes, or patterns when colour alone would carry meaning.
+
+## Theme behavior
+
+- Default: dark.
+- Preference key: `ibedc-theme` in local storage.
+- An inline pre-hydration script applies the selected root class to avoid a theme flash.
+- `ThemeProvider` uses the document root as an external store; only the toggle is client-side.
+
+## Motion
+
+The standard reveal is an opacity plus 16-pixel vertical transition, 240 ms maximum. Motion uses
+the installed Framer Motion API and `useReducedMotion`; global CSS also collapses animation and
+transition duration under `prefers-reduced-motion: reduce`.
+
+## Accessibility contract
+
+- Visible keyboard focus uses the semantic ring token.
+- Icon-only actions require an accessible name and title.
+- Success, warning, danger, coverage, and demo states require text labels in addition to colour.
+- All future data views require loading, empty, error, and retry states.
+- Data formatting uses `en-NG`; partial metrics show `used of eligible records`.
+- Provisional rating values must say `probable MVA` until the unit is confirmed.

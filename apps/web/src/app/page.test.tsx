@@ -1,15 +1,22 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { ThemeProvider } from "@/components/theme-provider";
+
 import Home from "./page";
 
-describe("Phase 0 home page", () => {
-  it("identifies the application without exposing asset data", () => {
-    render(<Home />);
+describe("Phase 2 design-system showcase", () => {
+  it("identifies the command centre and governance posture", () => {
+    render(
+      <ThemeProvider>
+        <Home />
+      </ThemeProvider>,
+    );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Trusted utility intelligence starts with governed data.",
+      "See the network. Know the evidence.",
     );
-    expect(screen.getByText(/real asset data remains private/i)).toBeInTheDocument();
+    expect(screen.getByText(/data foundation verified/i)).toBeInTheDocument();
+    expect(screen.getByText(/no write paths/i)).toBeInTheDocument();
   });
 });

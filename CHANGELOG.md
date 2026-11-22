@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Phase 2 command-centre design tokens, persisted dark/light themes, industrial typography,
+  reduced-motion-aware reveals, and shared Nigerian-locale data formatters.
+
 ## [0.1.0] - 2026-11-22
 
 ### Added
