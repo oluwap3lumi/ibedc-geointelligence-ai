@@ -79,6 +79,95 @@
         "title": "DistributionMetric",
         "type": "object"
       },
+      "FilterOption": {
+        "description": "Identifier and recorded display name for an operational filter option.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": ["id", "name"],
+        "title": "FilterOption",
+        "type": "object"
+      },
+      "FilterOptions": {
+        "description": "Authoritative values for geographic, operational, and classification filters.",
+        "properties": {
+          "business_hubs": {
+            "items": {
+              "$ref": "#/components/schemas/FilterOption"
+            },
+            "title": "Business Hubs",
+            "type": "array"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "feeder_pillar_metering": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Feeder Pillar Metering",
+            "type": "array"
+          },
+          "feeders": {
+            "items": {
+              "$ref": "#/components/schemas/FilterOption"
+            },
+            "title": "Feeders",
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "states": {
+            "items": {
+              "type": "string"
+            },
+            "title": "States",
+            "type": "array"
+          },
+          "statuses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Statuses",
+            "type": "array"
+          },
+          "voltage_levels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Voltage Levels",
+            "type": "array"
+          }
+        },
+        "required": [
+          "states",
+          "regions",
+          "business_hubs",
+          "feeders",
+          "statuses",
+          "conditions",
+          "voltage_levels",
+          "feeder_pillar_metering"
+        ],
+        "title": "FilterOptions",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -629,6 +718,22 @@
               ],
               "title": "Region"
             }
+          },
+          {
+            "in": "query",
+            "name": "business_hub_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Hub Id"
+            }
           }
         ],
         "responses": {
@@ -636,9 +741,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Filter Options Api V1 Filters Options Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FilterOptions"
                 }
               }
             },

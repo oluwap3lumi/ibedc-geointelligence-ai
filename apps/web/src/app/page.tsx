@@ -7,6 +7,7 @@ export default function Home() {
       title="Command Centre"
       description="A governed view of network assets, operational performance, metering, and data quality across Oyo, Ogun, and Kwara."
       icon={Gauge}
+      filters
     />
   );
 }

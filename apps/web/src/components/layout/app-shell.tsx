@@ -4,6 +4,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { useFilters } from "@/components/filters/filter-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { getPageLabel, navigationItems } from "@/lib/navigation";
@@ -24,6 +25,7 @@ function getSidebarSnapshot() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { hrefWithFilters } = useFilters();
   const collapsed = useSyncExternalStore(subscribeToSidebar, getSidebarSnapshot, () => false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -82,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             return (
               <Link
                 key={href}
-                href={href}
+                href={hrefWithFilters(href)}
                 title={collapsed ? label : undefined}
                 aria-current={active ? "page" : undefined}
                 onNavigate={() => setMobileOpen(false)}

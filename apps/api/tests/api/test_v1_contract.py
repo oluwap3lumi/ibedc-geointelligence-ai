@@ -40,3 +40,14 @@ def test_out_of_scope_state_is_rejected_before_query() -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"] == "State is outside the configured V1 scope"
+
+
+def test_filter_contract_supports_operational_cascade() -> None:
+    application = create_app(Settings(app_env="test"))
+    operation = application.openapi()["paths"]["/api/v1/filters/options"]["get"]
+
+    parameters = {parameter["name"] for parameter in operation["parameters"]}
+    assert {"state", "region", "business_hub_id"} <= parameters
+    assert operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith(
+        "/FilterOptions"
+    )

@@ -7,6 +7,7 @@ export default function AssetsPage() {
       title="Asset Register"
       description="Search, filter, and inspect traceable DSS records while preserving source-row and ingest-batch evidence."
       icon={RadioTower}
+      filters
     />
   );
 }

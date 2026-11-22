@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { FilterBar } from "@/components/filters/filter-bar";
 import { EmptyState } from "@/components/states/view-states";
 
 export function RoutePlaceholder({
@@ -6,11 +7,13 @@ export function RoutePlaceholder({
   title,
   description,
   icon: Icon,
+  filters = false,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   icon: LucideIcon;
+  filters?: boolean;
 }) {
   return (
     <div className="mx-auto max-w-[96rem]">
@@ -26,6 +29,7 @@ export function RoutePlaceholder({
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
         </div>
       </header>
+      {filters && <FilterBar />}
       <EmptyState
         title="Workspace ready"
         description="The governed application route and its accessible states are established. Data-backed controls arrive in the next focused Phase 2 task."

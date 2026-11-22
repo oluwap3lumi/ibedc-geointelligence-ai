@@ -11,6 +11,7 @@ from app.services.assets import (
     SORT_FIELDS,
     AssetFilters,
     AssetPage,
+    FilterOptions,
     data_quality_summary,
     filter_options,
     get_asset,
@@ -133,16 +134,23 @@ def read_data_quality_summary(
     return data_quality_summary(session, settings.v1_states)
 
 
-@router.get("/filters/options", tags=["metadata"])
+@router.get("/filters/options", response_model=FilterOptions, tags=["metadata"])
 def read_filter_options(
     session: DatabaseSession,
     settings: ApplicationSettings,
     state: str | None = None,
     region: str | None = None,
-) -> dict[str, Any]:
+    business_hub_id: str | None = None,
+) -> FilterOptions:
     """Return operational filter options without State→Region nesting assumptions."""
 
     normalized_state = state.upper() if state else None
     if normalized_state is not None and normalized_state not in settings.v1_states:
         raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
-    return filter_options(session, settings.v1_states, state=normalized_state, region=region)
+    return filter_options(
+        session,
+        settings.v1_states,
+        state=normalized_state,
+        region=region,
+        business_hub_id=business_hub_id,
+    )

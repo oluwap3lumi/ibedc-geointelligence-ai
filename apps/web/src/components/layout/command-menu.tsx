@@ -4,6 +4,7 @@ import { Command } from "cmdk";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFilters } from "@/components/filters/filter-provider";
 import { navigationItems } from "@/lib/navigation";
 
 const questions = [
@@ -20,6 +21,7 @@ export function CommandMenu({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const { hrefWithFilters } = useFilters();
   const [query, setQuery] = useState("");
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) setQuery("");
@@ -27,7 +29,7 @@ export function CommandMenu({
   };
   const navigate = (href: string) => {
     handleOpenChange(false);
-    router.push(href);
+    router.push(hrefWithFilters(href));
   };
 
   return (

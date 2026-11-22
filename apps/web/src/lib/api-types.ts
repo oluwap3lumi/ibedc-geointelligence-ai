@@ -189,6 +189,38 @@ export interface components {
       };
       coverage: components["schemas"]["Coverage"];
     };
+    /**
+     * FilterOption
+     * @description Identifier and recorded display name for an operational filter option.
+     */
+    FilterOption: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /**
+     * FilterOptions
+     * @description Authoritative values for geographic, operational, and classification filters.
+     */
+    FilterOptions: {
+      /** Business Hubs */
+      business_hubs: components["schemas"]["FilterOption"][];
+      /** Conditions */
+      conditions: string[];
+      /** Feeder Pillar Metering */
+      feeder_pillar_metering: string[];
+      /** Feeders */
+      feeders: components["schemas"]["FilterOption"][];
+      /** Regions */
+      regions: string[];
+      /** States */
+      states: string[];
+      /** Statuses */
+      statuses: string[];
+      /** Voltage Levels */
+      voltage_levels: string[];
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -388,6 +420,7 @@ export interface operations {
       query?: {
         state?: string | null;
         region?: string | null;
+        business_hub_id?: string | null;
       };
       header?: never;
       path?: never;
@@ -401,9 +434,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["FilterOptions"];
         };
       };
       /** @description Validation Error */

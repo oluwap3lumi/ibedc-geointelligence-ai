@@ -7,6 +7,7 @@ export default function MeteringPage() {
       title="Metering"
       description="Analyse feeder pillar metering as recorded, with explicit denominators, consistency defects, and data coverage."
       icon={BarChart3}
+      filters
     />
   );
 }

@@ -55,3 +55,15 @@ the active workspace and exposes theme and command controls. `Ctrl-K`/`Cmd-K` op
 Route content remains server-rendered by default. Only pathname-aware shell interactions and the
 palette are client components. Shared loading, empty, and retryable error states provide live
 status semantics and preserve reduced-motion behavior.
+
+## Shared filters
+
+The Command Centre, Asset Register, and Metering routes share allowlisted URL parameters so deep
+links and navigation retain the active scope. State is visually and semantically separated as a
+geographic attribute; it is never presented as Region's parent. The operational cascade is
+Region → Business Hub → Feeder. Changing a scoping choice clears incompatible descendants.
+
+Choices come from the read-only `/api/v1/filters/options` contract. The endpoint scopes feeders
+by the selected hub and returns recorded classification values; frontend source does not invent
+production options. Loading and service-error messages remain visible without discarding valid
+filters already present in the URL.

@@ -34,6 +34,26 @@ class AssetPage(BaseModel):
     page_size: int = Field(ge=1, le=200)
 
 
+class FilterOption(BaseModel):
+    """Identifier and recorded display name for an operational filter option."""
+
+    id: str
+    name: str
+
+
+class FilterOptions(BaseModel):
+    """Authoritative values for geographic, operational, and classification filters."""
+
+    states: list[str]
+    regions: list[str]
+    business_hubs: list[FilterOption]
+    feeders: list[FilterOption]
+    statuses: list[str]
+    conditions: list[str]
+    voltage_levels: list[str]
+    feeder_pillar_metering: list[str]
+
+
 ASSET_COLUMNS = (
     AssetDss.id,
     AssetDss.asset_id,
@@ -174,7 +194,8 @@ def filter_options(
     *,
     state: str | None = None,
     region: str | None = None,
-) -> dict[str, list[dict[str, Any]] | list[str]]:
+    business_hub_id: str | None = None,
+) -> FilterOptions:
     """Return scoped filter options without assuming State→Region nesting."""
 
     base: list[Any] = [AssetDss.state.in_(v1_states)]
@@ -183,6 +204,9 @@ def filter_options(
     region_conditions: list[Any] = [*base]
     if region is not None:
         region_conditions.append(AssetDss.region == region)
+    feeder_conditions = [*region_conditions]
+    if business_hub_id is not None:
+        feeder_conditions.append(AssetDss.business_hub_id == business_hub_id)
     regions = session.scalars(
         select(AssetDss.region).where(*base).distinct().order_by(AssetDss.region)
     ).all()
@@ -194,22 +218,38 @@ def filter_options(
     ).all()
     feeders = session.execute(
         select(AssetDss.feeder_id, AssetDss.feeder_name)
-        .where(*region_conditions)
+        .where(*feeder_conditions)
         .distinct()
         .order_by(AssetDss.feeder_name)
     ).all()
-    return {
-        "states": list(v1_states),
-        "regions": [value for value in regions if value is not None],
-        "business_hubs": [
-            {"id": hub_id, "name": hub_name} for hub_id, hub_name in hubs if hub_name is not None
+
+    def distinct_values(column: Any) -> list[str]:
+        return [
+            value
+            for value in session.scalars(
+                select(column).where(*base).distinct().order_by(column)
+            ).all()
+            if value is not None
+        ]
+
+    return FilterOptions(
+        states=list(v1_states),
+        regions=[value for value in regions if value is not None],
+        business_hubs=[
+            FilterOption(id=hub_id, name=hub_name)
+            for hub_id, hub_name in hubs
+            if hub_id is not None and hub_name is not None
         ],
-        "feeders": [
-            {"id": feeder_id, "name": feeder_name}
+        feeders=[
+            FilterOption(id=feeder_id, name=feeder_name)
             for feeder_id, feeder_name in feeders
-            if feeder_name is not None
+            if feeder_id is not None and feeder_name is not None
         ],
-    }
+        statuses=distinct_values(AssetDss.status),
+        conditions=distinct_values(AssetDss.condition),
+        voltage_levels=distinct_values(AssetDss.voltage_level),
+        feeder_pillar_metering=distinct_values(AssetDss.feeder_pillar_metering),
+    )
 
 
 def metadata(session: Session, v1_states: tuple[str, ...], snapshot_date: str) -> dict[str, Any]:

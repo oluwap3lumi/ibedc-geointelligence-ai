@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file. The format 
   reduced-motion-aware reveals, and shared Nigerian-locale data formatters.
 - Persistent responsive application shell with collapsible navigation, route-aware breadcrumbs,
   keyboard command palette, all seven workspace routes, and accessible view states.
+- URL-synchronized geographic, operational-hierarchy, classification, voltage, and feeder-pillar
+  metering filters shared across the Command Centre, Asset Register, and Metering workspaces.
 
 ## [0.1.0] - 2026-11-22
 

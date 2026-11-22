@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, IBM_Plex_Sans } from "next/font/google";
+import { Suspense } from "react";
 
-import { ThemeProvider } from "@/components/theme-provider";
+import { FilterProvider } from "@/components/filters/filter-provider";
 import { AppShell } from "@/components/layout/app-shell";
+import { LoadingState } from "@/components/states/view-states";
+import { ThemeProvider } from "@/components/theme-provider";
 
 import "./globals.css";
 
@@ -49,7 +52,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <ThemeProvider>
-          <AppShell>{children}</AppShell>
+          <Suspense
+            fallback={
+              <main className="p-8">
+                <LoadingState />
+              </main>
+            }
+          >
+            <FilterProvider>
+              <AppShell>{children}</AppShell>
+            </FilterProvider>
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>
