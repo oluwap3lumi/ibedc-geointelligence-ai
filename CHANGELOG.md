@@ -15,6 +15,8 @@ All notable changes to this project will be documented in this file. The format 
   metering filters shared across the Command Centre, Asset Register, and Metering workspaces.
 - Evidence-backed Executive Command Centre with documented KPI cards, explicit coverage badges,
   ECharts comparisons, exact recorded-rating distribution, feeder analytics, and cross-filtering.
+- Server-paginated and virtualized Asset Register with search, sorting, column visibility,
+  filter-respecting CSV export, and row-traceable detail drawers with data-quality evidence.
 
 ## [0.1.0] - 2026-11-22
 

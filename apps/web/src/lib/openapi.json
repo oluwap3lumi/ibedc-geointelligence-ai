@@ -1,6 +1,234 @@
 {
   "components": {
     "schemas": {
+      "AssetDetail": {
+        "description": "One uniquely identified register row with traceability and quality flags.",
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "business_hub_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Hub Id"
+          },
+          "business_hub_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Hub Name"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "data_quality_issues": {
+            "items": {
+              "$ref": "#/components/schemas/DataQualityFlag"
+            },
+            "title": "Data Quality Issues",
+            "type": "array"
+          },
+          "dss_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dss Address"
+          },
+          "dss_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dss Name"
+          },
+          "feeder_band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeder Band"
+          },
+          "feeder_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeder Id"
+          },
+          "feeder_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeder Name"
+          },
+          "feeder_pillar_metering": {
+            "title": "Feeder Pillar Metering",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ingest_batch_id": {
+            "format": "uuid",
+            "title": "Ingest Batch Id",
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "owner_site_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Site Label"
+          },
+          "rating_mva_unconfirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Mva Unconfirmed"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "source_row": {
+            "title": "Source Row",
+            "type": "integer"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "voltage_level": {
+            "title": "Voltage Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "dss_name",
+          "state",
+          "region",
+          "business_hub_id",
+          "business_hub_name",
+          "feeder_id",
+          "feeder_name",
+          "status",
+          "condition",
+          "feeder_pillar_metering",
+          "voltage_level",
+          "rating_mva_unconfirmed",
+          "latitude",
+          "longitude",
+          "dss_address",
+          "owner_site_label",
+          "feeder_band",
+          "source_row",
+          "ingest_batch_id",
+          "data_quality_issues"
+        ],
+        "title": "AssetDetail",
+        "type": "object"
+      },
       "AssetPage": {
         "description": "Paginated asset register result.",
         "properties": {
@@ -17,8 +245,7 @@
           },
           "rows": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/AssetSummary"
             },
             "title": "Rows",
             "type": "array"
@@ -31,6 +258,179 @@
         },
         "required": ["rows", "total", "page", "page_size"],
         "title": "AssetPage",
+        "type": "object"
+      },
+      "AssetSummary": {
+        "description": "Typed register row returned by bounded list queries.",
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "business_hub_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Hub Id"
+          },
+          "business_hub_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Hub Name"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "dss_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dss Name"
+          },
+          "feeder_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeder Id"
+          },
+          "feeder_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feeder Name"
+          },
+          "feeder_pillar_metering": {
+            "title": "Feeder Pillar Metering",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "rating_mva_unconfirmed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Mva Unconfirmed"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "voltage_level": {
+            "title": "Voltage Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "dss_name",
+          "state",
+          "region",
+          "business_hub_id",
+          "business_hub_name",
+          "feeder_id",
+          "feeder_name",
+          "status",
+          "condition",
+          "feeder_pillar_metering",
+          "voltage_level",
+          "rating_mva_unconfirmed",
+          "latitude",
+          "longitude"
+        ],
+        "title": "AssetSummary",
         "type": "object"
       },
       "ComparisonRow": {
@@ -142,6 +542,37 @@
         },
         "required": ["states", "regions", "feeders", "exact_ratings", "rating_coverage", "filters"],
         "title": "DashboardBreakdowns",
+        "type": "object"
+      },
+      "DataQualityFlag": {
+        "description": "Named validation flag for one traced source record.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "field_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Name"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": ["rule_id", "severity", "field_name", "detail"],
+        "title": "DataQualityFlag",
         "type": "object"
       },
       "DistributionMetric": {
@@ -717,6 +1148,222 @@
         "tags": ["assets"]
       }
     },
+    "/api/v1/assets/export.csv": {
+      "get": {
+        "description": "Stream a filtered register CSV without writing source data to disk.",
+        "operationId": "export_assets_csv_api_v1_assets_export_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_hub_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Hub Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "condition",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Condition"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voltage_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Voltage Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_pillar_metering",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Pillar Metering"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Assets Csv",
+        "tags": ["assets"]
+      }
+    },
+    "/api/v1/assets/rows/{row_id}": {
+      "get": {
+        "description": "Return one exact V1-scoped register row and its quality flags.",
+        "operationId": "read_asset_row_api_v1_assets_rows__row_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "row_id",
+            "required": true,
+            "schema": {
+              "title": "Row Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Asset Row",
+        "tags": ["assets"]
+      }
+    },
     "/api/v1/assets/{asset_id}": {
       "get": {
         "description": "Return one V1-scoped asset and its quality flags.",
@@ -737,9 +1384,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Asset Api V1 Assets  Asset Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/AssetDetail"
                 }
               }
             },

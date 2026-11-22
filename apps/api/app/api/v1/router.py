@@ -1,20 +1,27 @@
 """Phase 1 read-only API routes."""
 
+import csv
+import io
+from collections.abc import Iterator
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.dependencies import get_db_session
 from app.services.assets import (
     SORT_FIELDS,
+    AssetDetail,
     AssetFilters,
     AssetPage,
     FilterOptions,
     data_quality_summary,
     filter_options,
     get_asset,
+    get_asset_row,
+    iter_assets_for_export,
     list_assets,
     metadata,
 )
@@ -152,10 +159,98 @@ def read_assets(
     )
 
 
-@router.get("/assets/{asset_id}", tags=["assets"])
+CSV_FIELDS = (
+    "asset_id",
+    "dss_name",
+    "state",
+    "region",
+    "business_hub_id",
+    "business_hub_name",
+    "feeder_id",
+    "feeder_name",
+    "status",
+    "condition",
+    "feeder_pillar_metering",
+    "voltage_level",
+    "rating_mva_unconfirmed",
+    "latitude",
+    "longitude",
+)
+
+
+def _safe_csv_value(value: Any) -> Any:
+    """Neutralize spreadsheet formulas while retaining recorded text."""
+
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
+        return f"'{value}"
+    return value
+
+
+@router.get("/assets/export.csv", tags=["assets"])
+def export_assets_csv(
+    session: DatabaseSession,
+    settings: ApplicationSettings,
+    state: str | None = None,
+    region: str | None = None,
+    business_hub_id: str | None = None,
+    feeder_id: str | None = None,
+    status: str | None = None,
+    condition: str | None = None,
+    voltage_level: str | None = None,
+    feeder_pillar_metering: str | None = None,
+    search: Annotated[str | None, Query(max_length=128)] = None,
+) -> StreamingResponse:
+    """Stream a filtered register CSV without writing source data to disk."""
+
+    normalized_state = state.upper() if state else None
+    if normalized_state is not None and normalized_state not in settings.v1_states:
+        raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
+    filters = AssetFilters(
+        state=normalized_state,
+        region=region,
+        business_hub_id=business_hub_id,
+        feeder_id=feeder_id,
+        status=status,
+        condition=condition,
+        voltage_level=voltage_level,
+        feeder_pillar_metering=feeder_pillar_metering,
+        search=search,
+    )
+
+    def generate() -> Iterator[str]:
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        yield buffer.getvalue()
+        for row in iter_assets_for_export(session, filters, settings.v1_states):
+            buffer.seek(0)
+            buffer.truncate(0)
+            writer.writerow({key: _safe_csv_value(row.get(key)) for key in CSV_FIELDS})
+            yield buffer.getvalue()
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=ibedc-assets-filtered.csv"},
+    )
+
+
+@router.get("/assets/rows/{row_id}", response_model=AssetDetail, tags=["assets"])
+def read_asset_row(
+    row_id: int, session: DatabaseSession, settings: ApplicationSettings
+) -> AssetDetail:
+    """Return one exact V1-scoped register row and its quality flags."""
+
+    result = get_asset_row(session, row_id, settings.v1_states)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Asset row not found in V1 scope")
+    return result
+
+
+@router.get("/assets/{asset_id}", response_model=AssetDetail, tags=["assets"])
 def read_asset(
     asset_id: str, session: DatabaseSession, settings: ApplicationSettings
-) -> dict[str, Any]:
+) -> AssetDetail:
     """Return one V1-scoped asset and its quality flags."""
 
     result = get_asset(session, asset_id, settings.v1_states)

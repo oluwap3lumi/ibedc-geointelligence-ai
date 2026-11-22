@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { FilterProvider } from "@/components/filters/filter-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { LoadingState } from "@/components/states/view-states";
+import { AppQueryProvider } from "@/components/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 
 import "./globals.css";
@@ -60,7 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             }
           >
             <FilterProvider>
-              <AppShell>{children}</AppShell>
+              <AppQueryProvider>
+                <AppShell>{children}</AppShell>
+              </AppQueryProvider>
             </FilterProvider>
           </Suspense>
         </ThemeProvider>

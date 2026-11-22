@@ -78,3 +78,16 @@ zero. Clicking a categorical condition, status, or metering segment applies the 
 
 Every partial metric displays the API-provided used/eligible coverage. Exact recorded transformer
 ratings are neither binned nor converted and retain the “probable MVA—unit unconfirmed” caveat.
+
+## Asset register
+
+The register uses TanStack Query for request ownership, TanStack Table for the visibility-aware
+column model, manual API sorting/pagination, and TanStack Virtual for bounded row rendering. The
+server remains authoritative for the filtered total and ordering; changing search, sort, page
+size, or shared scope starts from page one where appropriate.
+
+Detail drawers use the cleaned row's unique numeric identity, ingest batch, and source row so
+duplicate asset IDs are never silently collapsed. Named quality flags are joined on that same
+traceability pair. The Phase 2 mini-map is explicitly a placeholder and never plots fabricated
+coordinates. Filtered CSV streams directly from the read-only query and neutralizes spreadsheet
+formula prefixes.

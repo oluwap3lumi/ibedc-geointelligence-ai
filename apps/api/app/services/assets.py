@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from decimal import Decimal
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 from sqlalchemy import asc, desc, func, select
@@ -25,13 +28,54 @@ class AssetFilters(BaseModel):
     search: str | None = None
 
 
+class AssetSummary(BaseModel):
+    """Typed register row returned by bounded list queries."""
+
+    id: int
+    asset_id: str | None
+    dss_name: str | None
+    state: str | None
+    region: str | None
+    business_hub_id: str | None
+    business_hub_name: str | None
+    feeder_id: str | None
+    feeder_name: str | None
+    status: str | None
+    condition: str
+    feeder_pillar_metering: str
+    voltage_level: str
+    rating_mva_unconfirmed: Decimal | None
+    latitude: Decimal | None
+    longitude: Decimal | None
+
+
 class AssetPage(BaseModel):
     """Paginated asset register result."""
 
-    rows: list[dict[str, Any]]
+    rows: list[AssetSummary]
     total: int = Field(ge=0)
     page: int = Field(ge=1)
     page_size: int = Field(ge=1, le=200)
+
+
+class DataQualityFlag(BaseModel):
+    """Named validation flag for one traced source record."""
+
+    rule_id: str
+    severity: str
+    field_name: str | None
+    detail: str
+
+
+class AssetDetail(AssetSummary):
+    """One uniquely identified register row with traceability and quality flags."""
+
+    dss_address: str | None
+    owner_site_label: str | None
+    feeder_band: str | None
+    source_row: int
+    ingest_batch_id: UUID
+    data_quality_issues: list[DataQualityFlag]
 
 
 class FilterOption(BaseModel):
@@ -128,14 +172,14 @@ def list_assets(
         .limit(page_size)
     ).mappings()
     return AssetPage(
-        rows=[dict(row) for row in result],
+        rows=[AssetSummary.model_validate(dict(row)) for row in result],
         total=total,
         page=page,
         page_size=page_size,
     )
 
 
-def get_asset(session: Session, asset_id: str, v1_states: tuple[str, ...]) -> dict[str, Any] | None:
+def get_asset(session: Session, asset_id: str, v1_states: tuple[str, ...]) -> AssetDetail | None:
     """Return one scoped asset plus named data-quality issues."""
 
     asset = (
@@ -145,6 +189,8 @@ def get_asset(session: Session, asset_id: str, v1_states: tuple[str, ...]) -> di
                 AssetDss.dss_address,
                 AssetDss.owner_site_label,
                 AssetDss.feeder_band,
+                AssetDss.source_row,
+                AssetDss.ingest_batch_id,
             )
             .where(AssetDss.asset_id == asset_id, AssetDss.state.in_(v1_states))
             .order_by(AssetDss.source_row)
@@ -161,9 +207,64 @@ def get_asset(session: Session, asset_id: str, v1_states: tuple[str, ...]) -> di
             DataQualityIssue.severity,
             DataQualityIssue.field_name,
             DataQualityIssue.detail,
-        ).where(DataQualityIssue.asset_id == asset_id)
+        ).where(
+            DataQualityIssue.ingest_batch_id == asset["ingest_batch_id"],
+            DataQualityIssue.source_row == asset["source_row"],
+        )
     ).mappings()
-    return {**dict(asset), "data_quality_issues": [dict(issue) for issue in issues]}
+    return AssetDetail.model_validate(
+        {**dict(asset), "data_quality_issues": [dict(issue) for issue in issues]}
+    )
+
+
+def get_asset_row(session: Session, row_id: int, v1_states: tuple[str, ...]) -> AssetDetail | None:
+    """Return one exact cleaned row without collapsing duplicate asset IDs."""
+
+    asset = (
+        session.execute(
+            select(
+                *ASSET_COLUMNS,
+                AssetDss.dss_address,
+                AssetDss.owner_site_label,
+                AssetDss.feeder_band,
+                AssetDss.source_row,
+                AssetDss.ingest_batch_id,
+            ).where(AssetDss.id == row_id, AssetDss.state.in_(v1_states))
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if asset is None:
+        return None
+    issues = session.execute(
+        select(
+            DataQualityIssue.rule_id,
+            DataQualityIssue.severity,
+            DataQualityIssue.field_name,
+            DataQualityIssue.detail,
+        ).where(
+            DataQualityIssue.ingest_batch_id == asset["ingest_batch_id"],
+            DataQualityIssue.source_row == asset["source_row"],
+        )
+    ).mappings()
+    return AssetDetail.model_validate(
+        {**dict(asset), "data_quality_issues": [dict(issue) for issue in issues]}
+    )
+
+
+def iter_assets_for_export(
+    session: Session,
+    filters: AssetFilters,
+    v1_states: tuple[str, ...],
+) -> Iterator[dict[str, Any]]:
+    """Stream filtered register rows in stable asset-ID order."""
+
+    result = session.execute(
+        select(*ASSET_COLUMNS)
+        .where(*_conditions(filters, v1_states))
+        .order_by(AssetDss.asset_id.asc().nulls_last(), AssetDss.id)
+    ).mappings()
+    yield from (dict(row) for row in result)
 
 
 def data_quality_summary(session: Session, v1_states: tuple[str, ...]) -> dict[str, Any]:

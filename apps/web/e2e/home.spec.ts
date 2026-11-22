@@ -73,6 +73,49 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
       },
     });
   });
+  await page.route("**/api/v1/assets**", async (route) => {
+    const url = new URL(route.request().url());
+    const asset = {
+      id: 1,
+      asset_id: "SYN-001",
+      dss_name: "Synthetic DSS",
+      state: "OYO",
+      region: "REGION ALPHA",
+      business_hub_id: "H-01",
+      business_hub_name: "Synthetic Hub",
+      feeder_id: "F-01",
+      feeder_name: "Synthetic Feeder",
+      status: "active",
+      condition: "good",
+      feeder_pillar_metering: "metered",
+      voltage_level: "11_kv",
+      rating_mva_unconfirmed: "0.5",
+      latitude: "7.4",
+      longitude: "3.9",
+    };
+    if (url.pathname.endsWith("/rows/1")) {
+      await route.fulfill({
+        json: {
+          ...asset,
+          dss_address: "Synthetic fixture address",
+          owner_site_label: "Synthetic site",
+          feeder_band: "A",
+          source_row: 2,
+          ingest_batch_id: "00000000-0000-0000-0000-000000000001",
+          data_quality_issues: [
+            {
+              rule_id: "synthetic_check",
+              severity: "warning",
+              field_name: "condition",
+              detail: "Deliberately seeded synthetic test flag",
+            },
+          ],
+        },
+      });
+      return;
+    }
+    await route.fulfill({ json: { rows: [asset], total: 1, page: 1, page_size: 50 } });
+  });
   await page.goto("/");
 
   await expect(
@@ -98,6 +141,14 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await expect(page).toHaveURL(/\/assets\?/);
   await expect(page).toHaveURL(/feeder_id=F-01/);
   await expect(page.getByRole("heading", { level: 1, name: "Asset Register" })).toBeVisible();
+
+  const sortRequest = page.waitForRequest((request) => request.url().includes("sort_by=dss_name"));
+  await page.getByRole("button", { name: "DSS name" }).click();
+  await sortRequest;
+  await page.getByRole("button", { name: /SYN-001 Synthetic DSS/i }).click();
+  await expect(page.getByRole("dialog", { name: "Asset detail" })).toBeVisible();
+  await expect(page.getByText("synthetic_check")).toBeVisible();
+  await page.getByRole("button", { name: "Close detail drawer" }).click();
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

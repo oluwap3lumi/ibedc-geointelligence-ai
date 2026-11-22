@@ -6,6 +6,7 @@ from typing import cast
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.api.v1.router import _safe_csv_value
 from app.core.config import Settings
 from app.db.dependencies import get_db_session
 from app.main import create_app
@@ -24,6 +25,8 @@ def test_v1_routes_are_get_only() -> None:
         "/api/v1/dashboard/breakdowns",
         "/api/v1/assets",
         "/api/v1/assets/{asset_id}",
+        "/api/v1/assets/rows/{row_id}",
+        "/api/v1/assets/export.csv",
         "/api/v1/data-quality/summary",
         "/api/v1/filters/options",
     }
@@ -52,3 +55,8 @@ def test_filter_contract_supports_operational_cascade() -> None:
     assert operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith(
         "/FilterOptions"
     )
+
+
+def test_csv_values_neutralize_spreadsheet_formulas() -> None:
+    assert _safe_csv_value("=SUM(A1:A2)") == "'=SUM(A1:A2)"
+    assert _safe_csv_value("DSS-001") == "DSS-001"

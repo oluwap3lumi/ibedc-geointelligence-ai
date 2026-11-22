@@ -24,6 +24,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/assets/export.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export Assets Csv
+     * @description Stream a filtered register CSV without writing source data to disk.
+     */
+    get: operations["export_assets_csv_api_v1_assets_export_csv_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/assets/rows/{row_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Asset Row
+     * @description Return one exact V1-scoped register row and its quality flags.
+     */
+    get: operations["read_asset_row_api_v1_assets_rows__row_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/assets/{asset_id}": {
     parameters: {
       query?: never;
@@ -169,6 +209,59 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     /**
+     * AssetDetail
+     * @description One uniquely identified register row with traceability and quality flags.
+     */
+    AssetDetail: {
+      /** Asset Id */
+      asset_id: string | null;
+      /** Business Hub Id */
+      business_hub_id: string | null;
+      /** Business Hub Name */
+      business_hub_name: string | null;
+      /** Condition */
+      condition: string;
+      /** Data Quality Issues */
+      data_quality_issues: components["schemas"]["DataQualityFlag"][];
+      /** Dss Address */
+      dss_address: string | null;
+      /** Dss Name */
+      dss_name: string | null;
+      /** Feeder Band */
+      feeder_band: string | null;
+      /** Feeder Id */
+      feeder_id: string | null;
+      /** Feeder Name */
+      feeder_name: string | null;
+      /** Feeder Pillar Metering */
+      feeder_pillar_metering: string;
+      /** Id */
+      id: number;
+      /**
+       * Ingest Batch Id
+       * Format: uuid
+       */
+      ingest_batch_id: string;
+      /** Latitude */
+      latitude: string | null;
+      /** Longitude */
+      longitude: string | null;
+      /** Owner Site Label */
+      owner_site_label: string | null;
+      /** Rating Mva Unconfirmed */
+      rating_mva_unconfirmed: string | null;
+      /** Region */
+      region: string | null;
+      /** Source Row */
+      source_row: number;
+      /** State */
+      state: string | null;
+      /** Status */
+      status: string | null;
+      /** Voltage Level */
+      voltage_level: string;
+    };
+    /**
      * AssetPage
      * @description Paginated asset register result.
      */
@@ -178,11 +271,47 @@ export interface components {
       /** Page Size */
       page_size: number;
       /** Rows */
-      rows: {
-        [key: string]: unknown;
-      }[];
+      rows: components["schemas"]["AssetSummary"][];
       /** Total */
       total: number;
+    };
+    /**
+     * AssetSummary
+     * @description Typed register row returned by bounded list queries.
+     */
+    AssetSummary: {
+      /** Asset Id */
+      asset_id: string | null;
+      /** Business Hub Id */
+      business_hub_id: string | null;
+      /** Business Hub Name */
+      business_hub_name: string | null;
+      /** Condition */
+      condition: string;
+      /** Dss Name */
+      dss_name: string | null;
+      /** Feeder Id */
+      feeder_id: string | null;
+      /** Feeder Name */
+      feeder_name: string | null;
+      /** Feeder Pillar Metering */
+      feeder_pillar_metering: string;
+      /** Id */
+      id: number;
+      /** Latitude */
+      latitude: string | null;
+      /** Longitude */
+      longitude: string | null;
+      /** Rating Mva Unconfirmed */
+      rating_mva_unconfirmed: string | null;
+      /** Region */
+      region: string | null;
+      /** State */
+      state: string | null;
+      /** Status */
+      status: string | null;
+      /** Voltage Level */
+      voltage_level: string;
     };
     /**
      * ComparisonRow
@@ -233,6 +362,20 @@ export interface components {
       regions: components["schemas"]["ComparisonRow"][];
       /** States */
       states: components["schemas"]["ComparisonRow"][];
+    };
+    /**
+     * DataQualityFlag
+     * @description Named validation flag for one traced source record.
+     */
+    DataQualityFlag: {
+      /** Detail */
+      detail: string;
+      /** Field Name */
+      field_name: string | null;
+      /** Rule Id */
+      rule_id: string;
+      /** Severity */
+      severity: string;
     };
     /**
      * DistributionMetric
@@ -426,6 +569,76 @@ export interface operations {
       };
     };
   };
+  export_assets_csv_api_v1_assets_export_csv_get: {
+    parameters: {
+      query?: {
+        state?: string | null;
+        region?: string | null;
+        business_hub_id?: string | null;
+        feeder_id?: string | null;
+        status?: string | null;
+        condition?: string | null;
+        voltage_level?: string | null;
+        feeder_pillar_metering?: string | null;
+        search?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_asset_row_api_v1_assets_rows__row_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        row_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AssetDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   read_asset_api_v1_assets__asset_id__get: {
     parameters: {
       query?: never;
@@ -443,9 +656,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["AssetDetail"];
         };
       };
       /** @description Validation Error */
