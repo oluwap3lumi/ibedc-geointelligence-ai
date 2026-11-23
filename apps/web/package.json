@@ -17,6 +17,7 @@
     "api:types": "openapi-typescript src/lib/openapi.json -o src/lib/api-types.ts"
   },
   "dependencies": {
+    "@arcgis/core": "5.2.7",
     "@base-ui/react": "1.9.0",
     "@tanstack/react-query": "5.108.2",
     "@tanstack/react-table": "9.3.1",
@@ -51,5 +52,8 @@
     "typescript": "5.9.3",
     "vite": "8.3.8",
     "vitest": "5.1.0"
+  },
+  "allowScripts": {
+    "@vaadin/vaadin-usage-statistics": false
   }
 }

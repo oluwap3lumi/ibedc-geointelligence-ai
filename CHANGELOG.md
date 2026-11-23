@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Phase 3 ArcGIS map foundation with client-only SDK lifecycle, three-state initial extent,
+  authenticated-basemap configuration, and a GeoJSON-first `MapDataSource` abstraction.
+- ADR 002 documenting Esri licensing, authentication, screenshot behavior and the explicit denial
+  of a transitive usage-statistics install script.
+
 ## [0.2.0] - 2026-11-23
 
 ### Added

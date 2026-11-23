@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
+  test.setTimeout(300_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/v1/filters/options**", async (route) => {
     const url = new URL(route.request().url());
@@ -219,4 +220,19 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
     .getByRole("link", { name: "Command Centre" })
     .evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration));
   expect(reducedDuration).toBeLessThanOrEqual(0.001);
+
+  await page.getByRole("link", { name: "Network Map" }).click();
+  await expect(page).toHaveURL(/\/map\?/, { timeout: 180_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Network Map" })).toBeVisible({
+    timeout: 180_000,
+  });
+  await expect(
+    page.getByRole("application", { name: "Interactive map of the IBEDC V1 geographic scope" }),
+  ).toBeVisible();
+  await expect(page.getByText("Asset layer pending Task 2")).toBeVisible();
+  await expect(page.getByText("Basemap key required")).toBeVisible();
+  const mapAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(mapAudit.violations).toEqual([]);
 });
