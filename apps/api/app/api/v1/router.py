@@ -224,11 +224,13 @@ def export_assets_csv(
         buffer = io.StringIO()
         writer = csv.DictWriter(buffer, fieldnames=CSV_FIELDS, extrasaction="ignore")
         writer.writeheader()
-        yield buffer.getvalue()
         for row in iter_assets_for_export(session, filters, settings.v1_states):
-            buffer.seek(0)
-            buffer.truncate(0)
             writer.writerow({key: _safe_csv_value(row.get(key)) for key in CSV_FIELDS})
+            if buffer.tell() >= 256 * 1024:
+                yield buffer.getvalue()
+                buffer.seek(0)
+                buffer.truncate(0)
+        if buffer.tell():
             yield buffer.getvalue()
 
     return StreamingResponse(

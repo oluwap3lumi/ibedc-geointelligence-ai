@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -164,6 +165,11 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
   await expect(page.getByRole("article").filter({ hasText: "DSS records" }).first()).toBeVisible();
 
+  const darkThemeAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(darkThemeAudit.violations).toEqual([]);
+
   await page.getByLabel("State").selectOption("OYO");
   await expect(page).toHaveURL(/state=OYO/);
   await page.getByLabel("Region", { exact: true }).selectOption("REGION ALPHA");
@@ -205,6 +211,10 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const lightThemeAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(lightThemeAudit.violations).toEqual([]);
   const reducedDuration = await page
     .getByRole("link", { name: "Command Centre" })
     .evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration));

@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-23
+
 ### Added
 
 - Phase 2 command-centre design tokens, persisted dark/light themes, industrial typography,
@@ -23,6 +25,12 @@ All notable changes to this project will be documented in this file. The format 
   links to batch/source-row-traced Asset Register details.
 - Phase 2 state and accessibility hardening: skip navigation, global focus visibility, focus
   restoration, zero-scope empty states, reduced-motion verification, and semantic state tests.
+- Automated dark/light WCAG A+AA browser audits and recorded production Lighthouse results.
+
+### Changed
+
+- Batched filtered CSV streaming to preserve filter fidelity while avoiding per-record response
+  overhead at full register scale.
 
 ## [0.1.0] - 2026-11-22
 
