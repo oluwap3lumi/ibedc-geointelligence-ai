@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, LoaderCircle, MapPinned } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getArcGisMapConfig, V1_MAP_EXTENT } from "@/lib/map-config";
 import { useFilters } from "@/components/filters/filter-provider";
@@ -15,22 +16,117 @@ const statusColors = [
   { value: "inactive", label: "Inactive", color: "#f59e0b" },
 ];
 const unknownColor = "#94a3b8";
+type AssetFeature = MapFeatureCollection["features"][number];
+type Coordinate = [number, number];
 
 export function MapWorkspace() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [error, setError] = useState<string>();
   const config = getArcGisMapConfig();
-  const { filters } = useFilters();
+  const { filters, hrefWithFilters } = useFilters();
   const [view, setView] = useState<MapView>();
   const [coverage, setCoverage] = useState<MapFeatureCollection["metadata"]>();
   const [layerError, setLayerError] = useState(false);
   const [retry, setRetry] = useState(0);
   const layerRef = useRef<GeoJSONLayer | null>(null);
   const layerSettings = useRef({ visible: true, opacity: 1 });
+  const featuresRef = useRef<AssetFeature[]>([]);
+  const corner = useRef<Coordinate | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [firstCorner, setFirstCorner] = useState(false);
+  const [selection, setSelection] = useState<AssetFeature[]>();
+  const [asset, setAsset] = useState<AssetFeature>();
+  const [zoomFailed, setZoomFailed] = useState(false);
   const [visible, setVisible] = useState(true);
   const [opacity, setOpacity] = useState(1);
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+  useEffect(() => {
+    if (!view || !visible) return;
+    let current = true;
+    let click = 0;
+    const handle = view.on("click", (event) => {
+      const clickId = ++click;
+      if (selecting) {
+        const { longitude, latitude } = event.mapPoint;
+        if (longitude == null || latitude == null || !layerRef.current) return;
+        if (!corner.current) {
+          corner.current = [longitude, latitude];
+          setFirstCorner(true);
+          return;
+        }
+        const [west, south] = corner.current;
+        setSelection(
+          featuresRef.current.filter(
+            ({
+              geometry: {
+                coordinates: [x, y],
+              },
+            }) =>
+              x >= Math.min(west, longitude) &&
+              x <= Math.max(west, longitude) &&
+              y >= Math.min(south, latitude) &&
+              y <= Math.max(south, latitude),
+          ),
+        );
+        corner.current = null;
+        setFirstCorner(false);
+        setSelecting(false);
+        return;
+      }
+      const layer = layerRef.current;
+      if (!layer) return;
+      void view
+        .hitTest(event, { include: layer })
+        .then(({ results }) => {
+          if (!current || clickId !== click || layer !== layerRef.current) return;
+          const hit = results.find((result) => result.type === "graphic");
+          if (hit?.type === "graphic" && hit.graphic.isAggregate) {
+            setAsset(undefined);
+            void view
+              .goTo({ target: event.mapPoint, zoom: view.zoom + 2 }, { animate: false })
+              .catch(() => {
+                if (current) setZoomFailed(true);
+              });
+            return;
+          }
+          const rowId: unknown =
+            hit?.type === "graphic" ? hit.graphic.attributes?.row_id : undefined;
+          setAsset(featuresRef.current.find((feature) => feature.properties.row_id === rowId));
+        })
+        .catch(() => {
+          if (current && clickId === click) setAsset(undefined);
+        });
+    });
+    return () => {
+      current = false;
+      handle.remove();
+    };
+  }, [view, visible, selecting]);
+
+  async function zoomToSelection() {
+    if (!view || !selection?.length) return;
+    setZoomFailed(false);
+    const coordinates = selection.map(({ geometry }) => geometry.coordinates);
+    const xs = coordinates.map(([x]) => x);
+    const ys = coordinates.map(([, y]) => y);
+    try {
+      const { default: Extent } = await import("@arcgis/core/geometry/Extent.js");
+      await view.goTo(
+        new Extent({
+          xmin: Math.min(...xs) - 0.002,
+          xmax: Math.max(...xs) + 0.002,
+          ymin: Math.min(...ys) - 0.002,
+          ymax: Math.max(...ys) + 0.002,
+          spatialReference: { wkid: 4326 },
+        }),
+        { animate: false },
+      );
+    } catch {
+      setZoomFailed(true);
+    }
+  }
 
   useEffect(() => {
     layerSettings.current = { visible, opacity };
@@ -111,6 +207,8 @@ export function MapWorkspace() {
             if (!extent) return;
             cleanupLayer?.();
             cleanupLayer = undefined;
+            featuresRef.current = [];
+            setAsset(undefined);
             setCoverage(undefined);
             setLayerError(false);
             const geographic = extent.spatialReference.isWebMercator
@@ -170,7 +268,10 @@ export function MapWorkspace() {
                 map.add(layer);
                 await view.whenLayerView(layer);
               }
-              if (!controller.signal.aborted) setCoverage(result.metadata);
+              if (!controller.signal.aborted) {
+                featuresRef.current = result.features;
+                setCoverage(result.metadata);
+              }
             } catch {
               if (!controller.signal.aborted) {
                 cleanupLayer?.();
@@ -256,6 +357,48 @@ export function MapWorkspace() {
         </ul>
         <p className="text-xs text-muted-foreground">Clusters use the most common status.</p>
       </fieldset>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button
+          type="button"
+          className="rounded-md border px-3 py-2"
+          aria-pressed={selecting}
+          disabled={!visible || !coverage?.returned_features}
+          onClick={() => {
+            corner.current = null;
+            setFirstCorner(false);
+            setAsset(undefined);
+            setSelection(undefined);
+            setZoomFailed(false);
+            setSelecting(!selecting);
+          }}
+        >
+          {selecting ? "Cancel rectangle selection" : "Select rectangle"}
+        </button>
+        <p role="status">
+          {selecting
+            ? firstCorner
+              ? "Click the opposite corner."
+              : "Click the first corner on the map."
+            : selection
+              ? `${selection.length.toLocaleString()} loaded assets selected · ${selection.filter(({ properties }) => properties.status === "inactive").length.toLocaleString()} inactive`
+              : ""}
+        </p>
+        {selection?.length ? (
+          <button
+            type="button"
+            className="rounded-md border px-3 py-2"
+            onClick={() => void zoomToSelection()}
+          >
+            Zoom to selection
+          </button>
+        ) : null}
+        {selection ? (
+          <button type="button" onClick={() => setSelection(undefined)}>
+            Clear selection
+          </button>
+        ) : null}
+        {zoomFailed ? <p role="alert">Could not zoom to the result.</p> : null}
+      </div>
       <div className="panel-surface relative min-h-[34rem] overflow-hidden rounded-2xl border">
         <div
           ref={containerRef}
@@ -318,6 +461,35 @@ export function MapWorkspace() {
             <code className="mx-1 text-foreground">NEXT_PUBLIC_ARCGIS_BASEMAP_API_KEY</code>
             to enable Esri Basemap Styles.
           </div>
+        ) : null}
+        {asset && visible ? (
+          <aside
+            aria-label="DSS details"
+            className="absolute bottom-4 left-4 max-w-xs rounded-xl border bg-card p-4 shadow-lg"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="text-lg font-semibold">
+                {asset.properties.dss_name || "Distribution substation"}
+              </h2>
+              <button type="button" onClick={() => setAsset(undefined)}>
+                Close
+              </button>
+            </div>
+            <p className="text-sm">{asset.properties.asset_id || "Asset ID unavailable"}</p>
+            <p className="text-sm">
+              {asset.properties.state} · {asset.properties.status || "Unknown"}
+            </p>
+            <p className="text-sm">
+              Condition{" "}
+              <span className="rounded bg-secondary px-2 py-0.5">{asset.properties.condition}</span>
+            </p>
+            <Link
+              className="mt-2 inline-block text-primary underline"
+              href={hrefWithFilters(`/assets?row=${asset.properties.row_id}`)}
+            >
+              Open register record
+            </Link>
+          </aside>
         ) : null}
       </div>
     </section>
