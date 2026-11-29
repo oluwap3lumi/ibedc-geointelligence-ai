@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AssetDss, StagingDssRaw
 from app.ingest.pipeline import ingest_workbook
-from app.services.assets import AssetFilters, MapBounds, map_assets
+from app.services.assets import AssetFilters, MapBounds, map_assets, measure_distance, nearby_assets
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 
@@ -65,6 +65,14 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
         assert result.metadata.mappable_matches == expected_mappable
         assert result.metadata.truncated and result.metadata.returned_features == 1
         assert result.features[0].properties.state == "OYO"
+        origin = result.features[0].geometry.coordinates
+        nearby = nearby_assets(session, filters, scope, origin, 1)
+        assert nearby.total >= 1
+        assert any(
+            row.row_id == result.features[0].id and row.distance_metres == 0 for row in nearby.rows
+        )
+        distance = measure_distance(session, (4, 7), (4, 8))
+        assert distance.distance_metres == pytest.approx(110_600, abs=100)
     engine.dispose()
 
     assert first.reused is False

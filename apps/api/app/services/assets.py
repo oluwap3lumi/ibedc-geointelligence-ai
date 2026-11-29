@@ -199,6 +199,81 @@ class MapFeatureCollection(BaseModel):
     metadata: MapCoverage
 
 
+class NearbyAsset(BaseModel):
+    """One nearby register row and its geodesic distance from the origin."""
+
+    row_id: int
+    dss_name: str | None
+    asset_id: str | None
+    distance_metres: float
+
+
+class NearbyAssets(BaseModel):
+    """Nearest rows and the full number of spatial matches."""
+
+    total: int
+    rows: list[NearbyAsset]
+
+
+class DistanceMeasurement(BaseModel):
+    """Geodesic distance between two WGS84 points."""
+
+    distance_metres: float
+
+
+def _geography_point(longitude: float, latitude: float) -> Any:
+    return func.geography(func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), 4326))
+
+
+def measure_distance(
+    session: Session, start: tuple[float, float], end: tuple[float, float]
+) -> DistanceMeasurement:
+    """Measure straight-line geodesic distance in metres."""
+
+    distance = session.execute(
+        select(func.ST_Distance(_geography_point(*start), _geography_point(*end)))
+    ).scalar_one()
+    return DistanceMeasurement(distance_metres=distance)
+
+
+def nearby_assets(
+    session: Session,
+    filters: AssetFilters,
+    v1_states: tuple[str, ...],
+    origin: tuple[float, float],
+    radius_metres: float,
+) -> NearbyAssets:
+    """Return up to 50 nearest valid DSS records in the requested radius."""
+
+    point = _geography_point(*origin)
+    location = func.geography(AssetDss.geom)
+    distance = func.ST_Distance(location, point).label("distance_metres")
+    rows = (
+        session.execute(
+            select(
+                AssetDss.id.label("row_id"),
+                AssetDss.dss_name,
+                AssetDss.asset_id,
+                distance,
+                func.count().over().label("total"),
+            )
+            .where(
+                *_conditions(filters, v1_states),
+                AssetDss.geom.is_not(None),
+                func.ST_DWithin(location, point, radius_metres),
+            )
+            .order_by(distance, AssetDss.id)
+            .limit(50)
+        )
+        .mappings()
+        .all()
+    )
+    return NearbyAssets(
+        total=rows[0]["total"] if rows else 0,
+        rows=[NearbyAsset.model_validate(dict(row)) for row in rows],
+    )
+
+
 ASSET_COLUMNS = (
     AssetDss.id,
     AssetDss.asset_id,

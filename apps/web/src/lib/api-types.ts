@@ -204,6 +204,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/map/distance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Map Distance
+     * @description Measure the geodesic distance between two map clicks.
+     */
+    get: operations["read_map_distance_api_v1_map_distance_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/map/nearby": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Map Nearby
+     * @description Find the nearest DSS records inside a bounded radius.
+     */
+    get: operations["read_map_nearby_api_v1_map_nearby_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/meta": {
     parameters: {
       query?: never;
@@ -484,6 +524,14 @@ export interface components {
       rules: components["schemas"]["DataQualityRuleSummary"][];
     };
     /**
+     * DistanceMeasurement
+     * @description Geodesic distance between two WGS84 points.
+     */
+    DistanceMeasurement: {
+      /** Distance Metres */
+      distance_metres: number;
+    };
+    /**
      * DistributionMetric
      * @description Categorical counts plus classification coverage.
      */
@@ -672,6 +720,30 @@ export interface components {
        * @constant
        */
       type: "FeatureCollection";
+    };
+    /**
+     * NearbyAsset
+     * @description One nearby register row and its geodesic distance from the origin.
+     */
+    NearbyAsset: {
+      /** Asset Id */
+      asset_id: string | null;
+      /** Distance Metres */
+      distance_metres: number;
+      /** Dss Name */
+      dss_name: string | null;
+      /** Row Id */
+      row_id: number;
+    };
+    /**
+     * NearbyAssets
+     * @description Nearest rows and the full number of spatial matches.
+     */
+    NearbyAssets: {
+      /** Rows */
+      rows: components["schemas"]["NearbyAsset"][];
+      /** Total */
+      total: number;
     };
     /**
      * RatingDistributionRow
@@ -1082,6 +1154,82 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MapFeatureCollection"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_map_distance_api_v1_map_distance_get: {
+    parameters: {
+      query: {
+        longitude: number;
+        latitude: number;
+        end_longitude: number;
+        end_latitude: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DistanceMeasurement"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_map_nearby_api_v1_map_nearby_get: {
+    parameters: {
+      query: {
+        state?: string | null;
+        region?: string | null;
+        business_hub_id?: string | null;
+        feeder_id?: string | null;
+        status?: string | null;
+        condition?: string | null;
+        voltage_level?: string | null;
+        feeder_pillar_metering?: string | null;
+        search?: string | null;
+        longitude: number;
+        latitude: number;
+        radius_metres: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NearbyAssets"];
         };
       };
       /** @description Validation Error */

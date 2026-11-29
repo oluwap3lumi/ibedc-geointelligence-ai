@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Click-to-measure geodesic distance and a filter-aware PostGIS radius search for nearby DSS.
+
 - Map asset details with exact register links, two-corner rectangle selection and zoom to results.
 
 - Map workspace filters, DSS visibility and opacity controls, and an operating-status legend.

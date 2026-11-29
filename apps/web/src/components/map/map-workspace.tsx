@@ -9,6 +9,9 @@ import { FilterBar } from "@/components/filters/filter-bar";
 import type GeoJSONLayer from "@arcgis/core/layers/GeoJSONLayer.js";
 import { ApiGeoJsonDataSource, type MapFeatureCollection } from "@/lib/map-data-source";
 import type MapView from "@arcgis/core/views/MapView.js";
+import { useQuery } from "@tanstack/react-query";
+import type { components } from "@/lib/api-types";
+import { filterQuery } from "@/lib/filters";
 
 type MapStatus = "loading" | "ready" | "error";
 const statusColors = [
@@ -18,6 +21,11 @@ const statusColors = [
 const unknownColor = "#94a3b8";
 type AssetFeature = MapFeatureCollection["features"][number];
 type Coordinate = [number, number];
+type SpatialMode = "distance" | "nearby";
+
+function formatDistance(metres: number) {
+  return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(2)} km`;
+}
 
 export function MapWorkspace() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,16 +46,71 @@ export function MapWorkspace() {
   const [selection, setSelection] = useState<AssetFeature[]>();
   const [asset, setAsset] = useState<AssetFeature>();
   const [zoomFailed, setZoomFailed] = useState(false);
+  const [spatialMode, setSpatialMode] = useState<SpatialMode>();
+  const [origin, setOrigin] = useState<Coordinate>();
+  const [destination, setDestination] = useState<Coordinate>();
+  const [radiusKm, setRadiusKm] = useState("5");
+  const [invalidPoint, setInvalidPoint] = useState(false);
   const [visible, setVisible] = useState(true);
   const [opacity, setOpacity] = useState(1);
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const radius = Number(radiusKm);
+  const validRadius = radius > 0 && radius <= 100;
+  const filterParams = filterQuery(filters);
+  const spatialResult = useQuery({
+    queryKey: ["map-spatial", spatialMode, origin, destination, radius, filterParams],
+    enabled: Boolean(
+      apiBase &&
+      origin &&
+      (spatialMode === "distance" ? destination : spatialMode === "nearby" && validRadius),
+    ),
+    queryFn: async ({ signal }) => {
+      if (!origin || !spatialMode) throw new Error("Missing map origin");
+      const params = new URLSearchParams(spatialMode === "nearby" ? filterParams : "");
+      params.set("longitude", String(origin[0]));
+      params.set("latitude", String(origin[1]));
+      if (spatialMode === "distance" && destination) {
+        params.set("end_longitude", String(destination[0]));
+        params.set("end_latitude", String(destination[1]));
+      } else {
+        params.set("radius_metres", String(radius * 1000));
+      }
+      const response = await fetch(`${apiBase}/map/${spatialMode}?${params}`, { signal });
+      if (!response.ok) throw new Error("Spatial query failed");
+      return (await response.json()) as components["schemas"][
+        "DistanceMeasurement" | "NearbyAssets"];
+    },
+    retry: false,
+  });
 
   useEffect(() => {
-    if (!view || !visible) return;
+    if (!view || (!visible && !spatialMode)) return;
     let current = true;
     let click = 0;
     const handle = view.on("click", (event) => {
       const clickId = ++click;
+      if (spatialMode) {
+        const { longitude, latitude } = event.mapPoint;
+        if (
+          longitude == null ||
+          latitude == null ||
+          longitude < 2.5 ||
+          longitude > 15 ||
+          latitude < 4 ||
+          latitude > 14
+        ) {
+          setInvalidPoint(true);
+          return;
+        }
+        setInvalidPoint(false);
+        if (spatialMode === "distance" && origin && !destination) {
+          setDestination([longitude, latitude]);
+        } else {
+          setOrigin([longitude, latitude]);
+          setDestination(undefined);
+        }
+        return;
+      }
       if (selecting) {
         const { longitude, latitude } = event.mapPoint;
         if (longitude == null || latitude == null || !layerRef.current) return;
@@ -103,7 +166,18 @@ export function MapWorkspace() {
       current = false;
       handle.remove();
     };
-  }, [view, visible, selecting]);
+  }, [view, visible, selecting, spatialMode, origin, destination]);
+
+  function changeSpatialMode(mode?: SpatialMode) {
+    setSpatialMode(mode);
+    setOrigin(undefined);
+    setDestination(undefined);
+    setInvalidPoint(false);
+    setAsset(undefined);
+    setSelecting(false);
+    setFirstCorner(false);
+    corner.current = null;
+  }
 
   async function zoomToSelection() {
     if (!view || !selection?.length) return;
@@ -369,6 +443,7 @@ export function MapWorkspace() {
             setAsset(undefined);
             setSelection(undefined);
             setZoomFailed(false);
+            changeSpatialMode(undefined);
             setSelecting(!selecting);
           }}
         >
@@ -399,6 +474,90 @@ export function MapWorkspace() {
         ) : null}
         {zoomFailed ? <p role="alert">Could not zoom to the result.</p> : null}
       </div>
+      <fieldset className="rounded-xl border bg-card p-4 text-sm">
+        <legend className="px-2 font-medium">Spatial tools</legend>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="rounded-md border px-3 py-2"
+            disabled={!view || !apiBase}
+            aria-pressed={spatialMode === "distance"}
+            onClick={() => changeSpatialMode(spatialMode === "distance" ? undefined : "distance")}
+          >
+            Measure distance
+          </button>
+          <button
+            type="button"
+            className="rounded-md border px-3 py-2"
+            disabled={!view || !apiBase}
+            aria-pressed={spatialMode === "nearby"}
+            onClick={() => changeSpatialMode(spatialMode === "nearby" ? undefined : "nearby")}
+          >
+            Find nearby DSS
+          </button>
+          {spatialMode === "nearby" ? (
+            <label className="flex items-center gap-2">
+              Radius (km)
+              <input
+                className="w-24 rounded border px-2 py-1"
+                type="number"
+                min="0.1"
+                max="100"
+                step="0.1"
+                value={radiusKm}
+                onChange={(event) => setRadiusKm(event.target.value)}
+              />
+            </label>
+          ) : null}
+        </div>
+        {spatialMode ? (
+          <p role="status" className="mt-2">
+            {invalidPoint
+              ? "Choose a point inside the supported Nigeria bounds."
+              : spatialMode === "nearby" && !validRadius
+                ? "Enter a radius greater than 0 and up to 100 km."
+                : !origin
+                  ? "Click the starting point on the map."
+                  : spatialMode === "distance" && !destination
+                    ? "Click the second point on the map."
+                    : spatialResult.isFetching
+                      ? "Calculating…"
+                      : "Click the map again to start a new result."}
+          </p>
+        ) : null}
+        {spatialResult.isError && spatialMode ? (
+          <button type="button" className="underline" onClick={() => void spatialResult.refetch()}>
+            Spatial query failed. Retry
+          </button>
+        ) : null}
+        {spatialResult.data && "distance_metres" in spatialResult.data ? (
+          <p className="mt-2 font-medium">
+            Straight-line distance · {formatDistance(spatialResult.data.distance_metres)}
+          </p>
+        ) : null}
+        {spatialResult.data && "rows" in spatialResult.data ? (
+          <div className="mt-2">
+            <p className="font-medium">
+              Showing {spatialResult.data.rows.length} of{" "}
+              {spatialResult.data.total.toLocaleString()} nearby DSS records
+            </p>
+            <ul className="mt-2 max-h-48 space-y-1 overflow-auto">
+              {spatialResult.data.rows.map((row) => (
+                <li key={row.row_id}>
+                  <Link
+                    className="text-primary underline"
+                    href={hrefWithFilters(`/assets?row=${row.row_id}`)}
+                  >
+                    {row.dss_name || row.asset_id || "Distribution substation"}
+                  </Link>
+                  {" · "}
+                  {formatDistance(row.distance_metres)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </fieldset>
       <div className="panel-surface relative min-h-[34rem] overflow-hidden rounded-2xl border">
         <div
           ref={containerRef}

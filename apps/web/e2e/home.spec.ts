@@ -225,6 +225,12 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
 
 test("loads coordinate coverage on the keyless map", async ({ page }) => {
   test.setTimeout(300_000);
+  await page.route("**/api/v1/map/distance?**", (route) =>
+    route.fulfill({ json: { distance_metres: 1250 } }),
+  );
+  await page.route("**/api/v1/map/nearby?**", (route) =>
+    route.fulfill({ json: { total: 0, rows: [] } }),
+  );
   await page.route("**/api/v1/map/assets.geojson?**", async (route) => {
     await route.fulfill({
       json: {
@@ -258,6 +264,20 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
   const opacity = page.getByRole("slider", { name: "DSS layer opacity" });
   await opacity.press("ArrowLeft");
   await expect(opacity).toHaveAttribute("aria-valuetext", "95%");
+  const map = page.getByRole("application", {
+    name: "Interactive map of the IBEDC V1 geographic scope",
+  });
+  const bounds = await map.boundingBox();
+  if (!bounds) throw new Error("Map has no rendered bounds");
+  const centre = { x: bounds.width / 2, y: bounds.height / 2 };
+  await page.getByRole("button", { name: "Measure distance" }).click();
+  await map.click({ position: centre });
+  await expect(page.getByText("Click the second point on the map.")).toBeVisible();
+  await map.click({ position: { x: centre.x + 20, y: centre.y + 20 } });
+  await expect(page.getByText("Straight-line distance · 1.25 km")).toBeVisible();
+  await page.getByRole("button", { name: "Find nearby DSS" }).click();
+  await map.click({ position: centre });
+  await expect(page.getByText("Showing 0 of 0 nearby DSS records")).toBeVisible();
   await expect(page.getByText("Basemap key required")).toBeVisible();
   const mapAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

@@ -28,6 +28,8 @@ def test_v1_routes_are_get_only() -> None:
         "/api/v1/assets/rows/{row_id}",
         "/api/v1/assets/export.csv",
         "/api/v1/map/assets.geojson",
+        "/api/v1/map/distance",
+        "/api/v1/map/nearby",
         "/api/v1/data-quality/summary",
         "/api/v1/data-quality/issues",
         "/api/v1/filters/options",
@@ -76,3 +78,16 @@ def test_map_rejects_inverted_bounds_before_query() -> None:
 
     assert response.status_code == 422
     assert "increasing coordinates" in response.json()["detail"]
+
+
+def test_nearby_rejects_excessive_radius_and_out_of_scope_state() -> None:
+    application = create_app(Settings(app_env="test"))
+    application.dependency_overrides[get_db_session] = _unused_session
+    client = TestClient(application)
+    params = {"longitude": 4, "latitude": 7, "radius_metres": 100_001}
+    assert client.get("/api/v1/map/nearby", params=params).status_code == 422
+    response = client.get(
+        "/api/v1/map/nearby", params={**params, "radius_metres": 5000, "state": "OSUN"}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == "State is outside the configured V1 scope"

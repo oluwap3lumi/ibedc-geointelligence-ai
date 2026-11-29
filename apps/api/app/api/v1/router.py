@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
+from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -18,9 +19,11 @@ from app.services.assets import (
     AssetPage,
     DataQualityIssuePage,
     DataQualitySummary,
+    DistanceMeasurement,
     FilterOptions,
     MapBounds,
     MapFeatureCollection,
+    NearbyAssets,
     data_quality_summary,
     filter_options,
     get_asset,
@@ -29,7 +32,9 @@ from app.services.assets import (
     list_assets,
     list_data_quality_issues,
     map_assets,
+    measure_distance,
     metadata,
+    nearby_assets,
 )
 from app.services.kpis import (
     DashboardBreakdowns,
@@ -207,6 +212,48 @@ def read_map_assets(
         bounds,
         v1_states=settings.v1_states,
         limit=limit,
+    )
+
+
+Longitude = Annotated[float, Query(ge=2.5, le=15)]
+Latitude = Annotated[float, Query(ge=4, le=14)]
+
+
+class NearbyQuery(AssetFilters):
+    """Validated map origin, radius and register filters."""
+
+    longitude: float = Field(ge=2.5, le=15)
+    latitude: float = Field(ge=4, le=14)
+    radius_metres: float = Field(gt=0, le=100_000)
+
+
+@router.get("/map/distance", response_model=DistanceMeasurement, tags=["map"])
+def read_map_distance(
+    session: DatabaseSession,
+    longitude: Longitude,
+    latitude: Latitude,
+    end_longitude: Longitude,
+    end_latitude: Latitude,
+) -> DistanceMeasurement:
+    """Measure the geodesic distance between two map clicks."""
+
+    return measure_distance(session, (longitude, latitude), (end_longitude, end_latitude))
+
+
+@router.get("/map/nearby", response_model=NearbyAssets, tags=["map"])
+def read_map_nearby(
+    session: DatabaseSession,
+    settings: ApplicationSettings,
+    query: Annotated[NearbyQuery, Query()],
+) -> NearbyAssets:
+    """Find the nearest DSS records inside a bounded radius."""
+
+    if query.state:
+        query = query.model_copy(update={"state": query.state.upper()})
+        if query.state not in settings.v1_states:
+            raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
+    return nearby_assets(
+        session, query, settings.v1_states, (query.longitude, query.latitude), query.radius_metres
     )
 
 

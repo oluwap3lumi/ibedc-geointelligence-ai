@@ -768,6 +768,18 @@
         "title": "DataQualitySummary",
         "type": "object"
       },
+      "DistanceMeasurement": {
+        "description": "Geodesic distance between two WGS84 points.",
+        "properties": {
+          "distance_metres": {
+            "title": "Distance Metres",
+            "type": "number"
+          }
+        },
+        "required": ["distance_metres"],
+        "title": "DistanceMeasurement",
+        "type": "object"
+      },
       "DistributionMetric": {
         "description": "Categorical counts plus classification coverage.",
         "properties": {
@@ -1245,6 +1257,63 @@
         },
         "required": ["features", "metadata"],
         "title": "MapFeatureCollection",
+        "type": "object"
+      },
+      "NearbyAsset": {
+        "description": "One nearby register row and its geodesic distance from the origin.",
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "distance_metres": {
+            "title": "Distance Metres",
+            "type": "number"
+          },
+          "dss_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dss Name"
+          },
+          "row_id": {
+            "title": "Row Id",
+            "type": "integer"
+          }
+        },
+        "required": ["row_id", "dss_name", "asset_id", "distance_metres"],
+        "title": "NearbyAsset",
+        "type": "object"
+      },
+      "NearbyAssets": {
+        "description": "Nearest rows and the full number of spatial matches.",
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyAsset"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": ["total", "rows"],
+        "title": "NearbyAssets",
         "type": "object"
       },
       "RatingDistributionRow": {
@@ -2796,6 +2865,291 @@
           }
         },
         "summary": "Read Map Assets",
+        "tags": ["map"]
+      }
+    },
+    "/api/v1/map/distance": {
+      "get": {
+        "description": "Measure the geodesic distance between two map clicks.",
+        "operationId": "read_map_distance_api_v1_map_distance_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "longitude",
+            "required": true,
+            "schema": {
+              "maximum": 15,
+              "minimum": 2.5,
+              "title": "Longitude",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "latitude",
+            "required": true,
+            "schema": {
+              "maximum": 14,
+              "minimum": 4,
+              "title": "Latitude",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_longitude",
+            "required": true,
+            "schema": {
+              "maximum": 15,
+              "minimum": 2.5,
+              "title": "End Longitude",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_latitude",
+            "required": true,
+            "schema": {
+              "maximum": 14,
+              "minimum": 4,
+              "title": "End Latitude",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DistanceMeasurement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Map Distance",
+        "tags": ["map"]
+      }
+    },
+    "/api/v1/map/nearby": {
+      "get": {
+        "description": "Find the nearest DSS records inside a bounded radius.",
+        "operationId": "read_map_nearby_api_v1_map_nearby_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_hub_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Hub Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "condition",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Condition"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voltage_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Voltage Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_pillar_metering",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Pillar Metering"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "longitude",
+            "required": true,
+            "schema": {
+              "maximum": 15,
+              "minimum": 2.5,
+              "title": "Longitude",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "latitude",
+            "required": true,
+            "schema": {
+              "maximum": 14,
+              "minimum": 4,
+              "title": "Latitude",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_metres",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 100000,
+              "title": "Radius Metres",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NearbyAssets"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Map Nearby",
         "tags": ["map"]
       }
     },
