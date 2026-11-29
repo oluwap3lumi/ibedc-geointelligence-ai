@@ -4,10 +4,17 @@ import { AlertTriangle, CheckCircle2, LoaderCircle, MapPinned } from "lucide-rea
 import { useEffect, useRef, useState } from "react";
 import { getArcGisMapConfig, V1_MAP_EXTENT } from "@/lib/map-config";
 import { useFilters } from "@/components/filters/filter-provider";
+import { FilterBar } from "@/components/filters/filter-bar";
+import type GeoJSONLayer from "@arcgis/core/layers/GeoJSONLayer.js";
 import { ApiGeoJsonDataSource, type MapFeatureCollection } from "@/lib/map-data-source";
 import type MapView from "@arcgis/core/views/MapView.js";
 
 type MapStatus = "loading" | "ready" | "error";
+const statusColors = [
+  { value: "active", label: "Active", color: "#22c7bd" },
+  { value: "inactive", label: "Inactive", color: "#f59e0b" },
+];
+const unknownColor = "#94a3b8";
 
 export function MapWorkspace() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -19,7 +26,19 @@ export function MapWorkspace() {
   const [coverage, setCoverage] = useState<MapFeatureCollection["metadata"]>();
   const [layerError, setLayerError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const layerRef = useRef<GeoJSONLayer | null>(null);
+  const layerSettings = useRef({ visible: true, opacity: 1 });
+  const [visible, setVisible] = useState(true);
+  const [opacity, setOpacity] = useState(1);
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+  useEffect(() => {
+    layerSettings.current = { visible, opacity };
+    if (layerRef.current) {
+      layerRef.current.visible = visible;
+      layerRef.current.opacity = opacity;
+    }
+  }, [visible, opacity]);
 
   useEffect(() => {
     let disposed = false;
@@ -129,28 +148,25 @@ export function MapWorkspace() {
                 );
                 const layer = new GeoJSONLayer({
                   url,
+                  ...layerSettings.current,
                   featureReduction: { type: "cluster" },
                   renderer: {
                     type: "unique-value",
                     field: "status",
-                    defaultSymbol: { type: "simple-marker", color: "#94a3b8", size: 6 },
-                    uniqueValueInfos: [
-                      {
-                        value: "active",
-                        symbol: { type: "simple-marker", color: "#22c7bd", size: 6 },
-                      },
-                      {
-                        value: "inactive",
-                        symbol: { type: "simple-marker", color: "#f59e0b", size: 6 },
-                      },
-                    ],
+                    defaultSymbol: { type: "simple-marker", color: unknownColor, size: 6 },
+                    uniqueValueInfos: statusColors.map(({ value, color }) => ({
+                      value,
+                      symbol: { type: "simple-marker", color, size: 6 },
+                    })),
                   },
                 });
                 cleanupLayer = () => {
+                  if (layerRef.current === layer) layerRef.current = null;
                   if (!map.destroyed) map.remove(layer);
                   layer.destroy();
                   URL.revokeObjectURL(url);
                 };
+                layerRef.current = layer;
                 map.add(layer);
                 await view.whenLayerView(layer);
               }
@@ -200,6 +216,46 @@ export function MapWorkspace() {
         </div>
       </header>
 
+      <FilterBar />
+      <fieldset className="panel-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border p-4">
+        <legend className="px-2 text-sm font-medium">Map layers</legend>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={visible}
+            onChange={(event) => setVisible(event.target.checked)}
+          />
+          Show DSS assets
+        </label>
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          DSS layer opacity
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={Math.round(opacity * 100)}
+            aria-valuetext={`${Math.round(opacity * 100)}%`}
+            onChange={(event) => setOpacity(event.target.valueAsNumber / 100)}
+          />
+          <span aria-hidden="true">{Math.round(opacity * 100)}%</span>
+        </label>
+        <ul aria-label="DSS operating status legend" className="flex flex-wrap gap-3 text-sm">
+          {[...statusColors, { value: "unknown", label: "Unknown", color: unknownColor }].map(
+            ({ value, label, color }) => (
+              <li key={value} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-2.5 rounded-full"
+                  style={{ backgroundColor: color }}
+                />
+                {label}
+              </li>
+            ),
+          )}
+        </ul>
+        <p className="text-xs text-muted-foreground">Clusters use the most common status.</p>
+      </fieldset>
       <div className="panel-surface relative min-h-[34rem] overflow-hidden rounded-2xl border">
         <div
           ref={containerRef}
@@ -239,7 +295,7 @@ export function MapWorkspace() {
               : layerError
                 ? "Asset layer could not load."
                 : coverage
-                  ? `${coverage.returned_features.toLocaleString()} in view`
+                  ? `${coverage.returned_features.toLocaleString()} in view${visible ? "" : " · layer hidden"}`
                   : "Loading assets…"}
           </p>
           {coverage && coverage.total_matches > 0 ? (

@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Map workspace filters, DSS visibility and opacity controls, and an operating-status legend.
+
 - Viewport-scoped DSS GeoJSON with coordinate coverage and an ArcGIS layer clustered by proximity
   and styled by operating status.
 

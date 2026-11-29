@@ -250,6 +250,14 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("DSS asset layer")).toBeVisible();
   await expect(page.getByText("0 of 2 matched records mappable")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("region", { name: "Shared data filters" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "DSS operating status legend" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Show DSS assets" }).uncheck();
+  await expect(page.getByText("0 in view · layer hidden")).toBeVisible();
+  await expect(page.getByText("0 of 2 matched records mappable")).toBeVisible();
+  const opacity = page.getByRole("slider", { name: "DSS layer opacity" });
+  await opacity.press("ArrowLeft");
+  await expect(opacity).toHaveAttribute("aria-valuetext", "95%");
   await expect(page.getByText("Basemap key required")).toBeVisible();
   const mapAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
