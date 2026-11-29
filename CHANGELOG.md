@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Full-screen map workspace and PNG snapshots with map attribution and a warning for demo overlays.
+
 - Configurable ArcGIS Enterprise gateway and a documented FeatureServer adapter interface.
 
 - A seeded, opt-in demo feeder and connectivity overlay served separately from DSS data.

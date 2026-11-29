@@ -289,6 +289,16 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
   await page.getByRole("button", { name: "Find nearby DSS" }).click();
   await map.click({ position: centre });
   await expect(page.getByText("Showing 0 of 0 nearby DSS records")).toBeVisible();
+  await page.getByRole("button", { name: "Full-screen map" }).click();
+  await expect(page.getByRole("button", { name: "Exit full screen" })).toBeVisible();
+  await page.getByRole("button", { name: "Exit full screen" }).click();
+  await expect(page.getByRole("button", { name: "Full-screen map" })).toBeVisible();
+  const [snapshot] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download map snapshot" }).click(),
+  ]);
+  expect(snapshot.suggestedFilename()).toBe("ibedc-map.png");
+  expect(await snapshot.failure()).toBeNull();
   const demo = page.getByRole("checkbox", { name: /Feeder routes and connectivity/ });
   await expect(demo).not.toBeChecked();
   await page.route("**/api/v1/map/demo-network.geojson", (route) =>

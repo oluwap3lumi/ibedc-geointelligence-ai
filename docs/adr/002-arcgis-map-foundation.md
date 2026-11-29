@@ -34,6 +34,9 @@ notice. No credential is committed or silently substituted.
 
 ## Consequences
 
+The snapshot helper returns a PNG blob with attribution and a demo warning when the overlay
+is enabled. It captures the map canvas. The current workspace downloads the blob locally.
+
 The sidebar gateway reads `ARCGIS_ENTERPRISE_URL` when the app is built. For local Next.js
 development, set it in `apps/web/.env.local`. Compose passes the root environment setting to
 the web service. Use the approved HTTPS portal address without credentials, query parameters or

@@ -9,6 +9,7 @@ import { FilterBar } from "@/components/filters/filter-bar";
 import type GeoJSONLayer from "@arcgis/core/layers/GeoJSONLayer.js";
 import { ApiGeoJsonDataSource, type MapFeatureCollection } from "@/lib/map-data-source";
 import type MapView from "@arcgis/core/views/MapView.js";
+import { captureMapSnapshot } from "@/lib/map-snapshot";
 import { useQuery } from "@tanstack/react-query";
 import type { components } from "@/lib/api-types";
 import { filterQuery } from "@/lib/filters";
@@ -28,6 +29,10 @@ function formatDistance(metres: number) {
 }
 
 export function MapWorkspace() {
+  const workspaceRef = useRef<HTMLElement>(null);
+  const [fullScreen, setFullScreen] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState<string>();
+  const [capturing, setCapturing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [error, setError] = useState<string>();
@@ -58,6 +63,45 @@ export function MapWorkspace() {
   const [visible, setVisible] = useState(true);
   const [opacity, setOpacity] = useState(1);
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+  useEffect(() => {
+    const syncFullScreen = () => setFullScreen(document.fullscreenElement === workspaceRef.current);
+    document.addEventListener("fullscreenchange", syncFullScreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullScreen);
+  }, []);
+
+  async function toggleFullScreen() {
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+    setWorkspaceError(undefined);
+    try {
+      if (document.fullscreenElement === workspace) await document.exitFullscreen();
+      else await workspace.requestFullscreen();
+    } catch {
+      setWorkspaceError("Full-screen mode is unavailable in this browser.");
+    }
+  }
+
+  async function downloadSnapshot() {
+    if (!view || capturing) return;
+    setWorkspaceError(undefined);
+    setCapturing(true);
+    try {
+      const png = await captureMapSnapshot(view, demoVisible);
+      const url = URL.createObjectURL(png);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = demoVisible ? "ibedc-map-demo.png" : "ibedc-map.png";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setWorkspaceError("The map snapshot could not be created. Try again.");
+    } finally {
+      setCapturing(false);
+    }
+  }
   const radius = Number(radiusKm);
   const validRadius = radius > 0 && radius <= 100;
   const filterParams = filterQuery(filters);
@@ -428,7 +472,11 @@ export function MapWorkspace() {
   }, [view, apiBase, filters, retry]);
 
   return (
-    <section className="space-y-4" aria-labelledby="map-workspace-title">
+    <section
+      ref={workspaceRef}
+      className={fullScreen ? "space-y-4 overflow-auto bg-background p-4" : "space-y-4"}
+      aria-labelledby="map-workspace-title"
+    >
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="technical-label text-primary">Geographic intelligence</p>
@@ -448,6 +496,25 @@ export function MapWorkspace() {
           {config.basemapApiKey ? "Basemap authentication configured" : "Basemap key required"}
         </div>
       </header>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button
+          type="button"
+          className="rounded-md border px-3 py-2"
+          aria-pressed={fullScreen}
+          onClick={() => void toggleFullScreen()}
+        >
+          {fullScreen ? "Exit full screen" : "Full-screen map"}
+        </button>
+        <button
+          type="button"
+          className="rounded-md border px-3 py-2"
+          disabled={!view || capturing}
+          onClick={() => void downloadSnapshot()}
+        >
+          {capturing ? "Creating snapshot…" : "Download map snapshot"}
+        </button>
+        {workspaceError ? <p role="alert">{workspaceError}</p> : null}
+      </div>
 
       <FilterBar />
       <fieldset className="panel-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border p-4">
@@ -492,7 +559,7 @@ export function MapWorkspace() {
           <input
             type="checkbox"
             checked={demoVisible}
-            disabled={!view || !apiBase}
+            disabled={!view || !apiBase || capturing}
             onChange={(event) => {
               setDemoVisible(event.target.checked);
               setDemoDetails(undefined);
@@ -637,7 +704,9 @@ export function MapWorkspace() {
           </div>
         ) : null}
       </fieldset>
-      <div className="panel-surface relative min-h-[34rem] overflow-hidden rounded-2xl border">
+      <div
+        className={`panel-surface relative overflow-hidden rounded-2xl border ${fullScreen ? "min-h-[70vh]" : "min-h-[34rem]"}`}
+      >
         <div
           ref={containerRef}
           className="absolute inset-0 bg-[radial-gradient(circle_at_center,var(--secondary),var(--background))]"
