@@ -3,6 +3,9 @@
 import { AlertTriangle, CheckCircle2, LoaderCircle, MapPinned } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getArcGisMapConfig, V1_MAP_EXTENT } from "@/lib/map-config";
+import { useFilters } from "@/components/filters/filter-provider";
+import { ApiGeoJsonDataSource, type MapFeatureCollection } from "@/lib/map-data-source";
+import type MapView from "@arcgis/core/views/MapView.js";
 
 type MapStatus = "loading" | "ready" | "error";
 
@@ -11,6 +14,12 @@ export function MapWorkspace() {
   const [status, setStatus] = useState<MapStatus>("loading");
   const [error, setError] = useState<string>();
   const config = getArcGisMapConfig();
+  const { filters } = useFilters();
+  const [view, setView] = useState<MapView>();
+  const [coverage, setCoverage] = useState<MapFeatureCollection["metadata"]>();
+  const [layerError, setLayerError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   useEffect(() => {
     let disposed = false;
@@ -36,12 +45,16 @@ export function MapWorkspace() {
         const view = new MapView({
           container: containerRef.current,
           map,
+          spatialReference: config.basemapApiKey ? { wkid: 3857 } : { wkid: 4326 },
           extent: V1_MAP_EXTENT,
           constraints: { minZoom: 5 },
         });
         destroyView = () => view.destroy();
         await view.when();
-        if (!disposed) setStatus("ready");
+        if (!disposed) {
+          setView(view);
+          setStatus("ready");
+        }
       } catch (reason) {
         if (disposed) return;
         setError(reason instanceof Error ? reason.message : "The map could not be initialized.");
@@ -56,6 +69,115 @@ export function MapWorkspace() {
     };
   }, [config.basemapApiKey, config.basemapStyle]);
 
+  useEffect(() => {
+    if (!view || !apiBase) return;
+    const map = view.map;
+    if (!map) return;
+    const source = new ApiGeoJsonDataSource(`${apiBase}/map/assets.geojson`);
+    let disposed = false;
+    let request: AbortController | undefined;
+    let cleanupLayer: (() => void) | undefined;
+    let unwatch: (() => void) | undefined;
+    void Promise.all([
+      import("@arcgis/core/layers/GeoJSONLayer.js"),
+      import("@arcgis/core/core/reactiveUtils.js"),
+      import("@arcgis/core/geometry/support/webMercatorUtils.js"),
+    ])
+      .then(([{ default: GeoJSONLayer }, { watch }, { webMercatorToGeographic }]) => {
+        if (disposed) return;
+        const handle = watch(
+          () => (view.stationary ? view.extent : null),
+          async (extent) => {
+            request?.abort();
+            if (!extent) return;
+            cleanupLayer?.();
+            cleanupLayer = undefined;
+            setCoverage(undefined);
+            setLayerError(false);
+            const geographic = extent.spatialReference.isWebMercator
+              ? webMercatorToGeographic(extent)
+              : extent;
+            if (geographic.type !== "extent") {
+              setLayerError(true);
+              return;
+            }
+            const bounds = {
+              xmin: Math.max(2.5, geographic.xmin),
+              ymin: Math.max(4, geographic.ymin),
+              xmax: Math.min(15, geographic.xmax),
+              ymax: Math.min(14, geographic.ymax),
+            };
+            if (bounds.xmin >= bounds.xmax || bounds.ymin >= bounds.ymax) {
+              setCoverage({
+                total_matches: 0,
+                mappable_matches: 0,
+                excluded_invalid_coordinates: 0,
+                viewport_matches: 0,
+                returned_features: 0,
+                truncated: false,
+              });
+              return;
+            }
+            const controller = new AbortController();
+            request = controller;
+            try {
+              const result = await source.load({ bounds, filters }, controller.signal);
+              if (controller.signal.aborted) return;
+              if (result.features.length) {
+                const url = URL.createObjectURL(
+                  new Blob([JSON.stringify(result)], { type: "application/geo+json" }),
+                );
+                const layer = new GeoJSONLayer({
+                  url,
+                  featureReduction: { type: "cluster" },
+                  renderer: {
+                    type: "unique-value",
+                    field: "status",
+                    defaultSymbol: { type: "simple-marker", color: "#94a3b8", size: 6 },
+                    uniqueValueInfos: [
+                      {
+                        value: "active",
+                        symbol: { type: "simple-marker", color: "#22c7bd", size: 6 },
+                      },
+                      {
+                        value: "inactive",
+                        symbol: { type: "simple-marker", color: "#f59e0b", size: 6 },
+                      },
+                    ],
+                  },
+                });
+                cleanupLayer = () => {
+                  if (!map.destroyed) map.remove(layer);
+                  layer.destroy();
+                  URL.revokeObjectURL(url);
+                };
+                map.add(layer);
+                await view.whenLayerView(layer);
+              }
+              if (!controller.signal.aborted) setCoverage(result.metadata);
+            } catch {
+              if (!controller.signal.aborted) {
+                cleanupLayer?.();
+                cleanupLayer = undefined;
+                setLayerError(true);
+              }
+            }
+          },
+          { initial: true },
+        );
+        unwatch = () => handle.remove();
+      })
+      .catch(() => {
+        if (!disposed) setLayerError(true);
+      });
+    return () => {
+      disposed = true;
+      unwatch?.();
+      request?.abort();
+      cleanupLayer?.();
+    };
+  }, [view, apiBase, filters, retry]);
+
   return (
     <section className="space-y-4" aria-labelledby="map-workspace-title">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -65,8 +187,7 @@ export function MapWorkspace() {
             Network Map
           </h1>
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-            Oyo, Ogun and Kwara workspace. Asset points will use only validated workbook
-            coordinates; no synthetic locations are permitted.
+            Distribution substations in Oyo, Ogun and Kwara with validated workbook coordinates.
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs text-muted-foreground">
@@ -107,12 +228,32 @@ export function MapWorkspace() {
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute top-4 left-4 rounded-xl border bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
+        <div className="absolute top-4 right-4 rounded-xl border bg-card/95 px-3 py-2 shadow-lg backdrop-blur">
           <div className="flex items-center gap-2 text-sm font-medium">
             <MapPinned className="size-4 text-primary" aria-hidden="true" />
-            Asset layer pending Task 2
+            DSS asset layer
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">No DSS points are loaded yet.</p>
+          <p role="status" className="mt-1 text-xs text-muted-foreground">
+            {!apiBase
+              ? "Map API is not configured."
+              : layerError
+                ? "Asset layer could not load."
+                : coverage
+                  ? `${coverage.returned_features.toLocaleString()} in view`
+                  : "Loading assets…"}
+          </p>
+          {coverage && coverage.total_matches > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {coverage.mappable_matches.toLocaleString()} of{" "}
+              {coverage.total_matches.toLocaleString()} matched records mappable
+              {coverage.truncated ? " · Zoom in to see all points in this area" : ""}
+            </p>
+          ) : null}
+          {layerError ? (
+            <button type="button" onClick={() => setRetry(retry + 1)}>
+              Retry asset layer
+            </button>
+          ) : null}
         </div>
 
         {!config.basemapApiKey && status === "ready" ? (

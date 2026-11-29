@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Viewport-scoped DSS GeoJSON with coordinate coverage and an ArcGIS layer clustered by proximity
+  and styled by operating status.
+
 - Phase 3 ArcGIS map foundation with client-only SDK lifecycle, three-state initial extent,
   authenticated-basemap configuration, and a GeoJSON-first `MapDataSource` abstraction.
 - ADR 002 documenting Esri licensing, authentication, screenshot behavior and the explicit denial

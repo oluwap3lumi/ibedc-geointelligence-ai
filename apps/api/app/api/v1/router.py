@@ -19,6 +19,8 @@ from app.services.assets import (
     DataQualityIssuePage,
     DataQualitySummary,
     FilterOptions,
+    MapBounds,
+    MapFeatureCollection,
     data_quality_summary,
     filter_options,
     get_asset,
@@ -26,6 +28,7 @@ from app.services.assets import (
     iter_assets_for_export,
     list_assets,
     list_data_quality_issues,
+    map_assets,
     metadata,
 )
 from app.services.kpis import (
@@ -159,6 +162,51 @@ def read_assets(
         page_size=page_size,
         sort_by=sort_by,
         sort_direction=sort_direction,
+    )
+
+
+@router.get("/map/assets.geojson", response_model=MapFeatureCollection, tags=["map"])
+def read_map_assets(
+    session: DatabaseSession,
+    settings: ApplicationSettings,
+    xmin: Annotated[float, Query(ge=2.5, le=15)],
+    ymin: Annotated[float, Query(ge=4, le=14)],
+    xmax: Annotated[float, Query(ge=2.5, le=15)],
+    ymax: Annotated[float, Query(ge=4, le=14)],
+    limit: Annotated[int, Query(ge=1, le=25_000)] = 25_000,
+    state: str | None = None,
+    region: str | None = None,
+    business_hub_id: str | None = None,
+    feeder_id: str | None = None,
+    status: str | None = None,
+    condition: str | None = None,
+    voltage_level: str | None = None,
+    feeder_pillar_metering: str | None = None,
+) -> MapFeatureCollection:
+    """Return valid real DSS points for the requested WGS84 viewport."""
+
+    normalized_state = state.upper() if state else None
+    if normalized_state is not None and normalized_state not in settings.v1_states:
+        raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
+    try:
+        bounds = MapBounds(xmin=xmin, ymin=ymin, xmax=xmax, ymax=ymax)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return map_assets(
+        session,
+        AssetFilters(
+            state=normalized_state,
+            region=region,
+            business_hub_id=business_hub_id,
+            feeder_id=feeder_id,
+            status=status,
+            condition=condition,
+            voltage_level=voltage_level,
+            feeder_pillar_metering=feeder_pillar_metering,
+        ),
+        bounds,
+        v1_states=settings.v1_states,
+        limit=limit,
     )
 
 

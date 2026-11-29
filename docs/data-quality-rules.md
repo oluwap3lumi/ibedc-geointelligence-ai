@@ -1,5 +1,10 @@
 # Data-quality rules
 
+Map coordinate coverage uses the active asset filters. A validated PostGIS point makes a record
+mappable. Records without one remain in the register. The viewport count includes only mappable
+points intersecting the requested WGS84 extent. The browser requests up to 20,000 points per
+viewport and discloses truncation when additional points match.
+
 Status: Phase 1 business rules approved on 21 November 2026. Rules retain raw values and
 produce cleaned values or issues; they never silently delete source records.
 

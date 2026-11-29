@@ -184,6 +184,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/map/assets.geojson": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Map Assets
+     * @description Return valid real DSS points for the requested WGS84 viewport.
+     */
+    get: operations["read_map_assets_api_v1_map_assets_geojson_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/meta": {
     parameters: {
       query?: never;
@@ -506,6 +526,20 @@ export interface components {
       /** Voltage Levels */
       voltage_levels: string[];
     };
+    /**
+     * GeoJsonPoint
+     * @description GeoJSON point geometry in longitude/latitude order.
+     */
+    GeoJsonPoint: {
+      /** Coordinates */
+      coordinates: [number, number];
+      /**
+       * Type
+       * @default Point
+       * @constant
+       */
+      type: "Point";
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -565,6 +599,79 @@ export interface components {
       /** Total Dss Records */
       total_dss_records: number;
       voltage_level: components["schemas"]["DistributionMetric"];
+    };
+    /**
+     * MapAssetFeature
+     * @description One valid-coordinate DSS map feature.
+     */
+    MapAssetFeature: {
+      geometry: components["schemas"]["GeoJsonPoint"];
+      /** Id */
+      id: number;
+      properties: components["schemas"]["MapAssetProperties"];
+      /**
+       * Type
+       * @default Feature
+       * @constant
+       */
+      type: "Feature";
+    };
+    /**
+     * MapAssetProperties
+     * @description Minimal, non-sensitive properties required by map rendering.
+     */
+    MapAssetProperties: {
+      /** Asset Id */
+      asset_id: string | null;
+      /** Condition */
+      condition: string;
+      /** Dss Name */
+      dss_name: string | null;
+      /** Feeder Pillar Metering */
+      feeder_pillar_metering: string;
+      /** Region */
+      region: string | null;
+      /** Row Id */
+      row_id: number;
+      /** State */
+      state: string | null;
+      /** Status */
+      status: string | null;
+      /** Voltage Level */
+      voltage_level: string;
+    };
+    /**
+     * MapCoverage
+     * @description Coverage and viewport evidence accompanying map features.
+     */
+    MapCoverage: {
+      /** Excluded Invalid Coordinates */
+      excluded_invalid_coordinates: number;
+      /** Mappable Matches */
+      mappable_matches: number;
+      /** Returned Features */
+      returned_features: number;
+      /** Total Matches */
+      total_matches: number;
+      /** Truncated */
+      truncated: boolean;
+      /** Viewport Matches */
+      viewport_matches: number;
+    };
+    /**
+     * MapFeatureCollection
+     * @description GeoJSON feature collection with coverage as a foreign member.
+     */
+    MapFeatureCollection: {
+      /** Features */
+      features: components["schemas"]["MapAssetFeature"][];
+      metadata: components["schemas"]["MapCoverage"];
+      /**
+       * Type
+       * @default FeatureCollection
+       * @constant
+       */
+      type: "FeatureCollection";
     };
     /**
      * RatingDistributionRow
@@ -932,6 +1039,49 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["KpiSnapshot"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_map_assets_api_v1_map_assets_geojson_get: {
+    parameters: {
+      query: {
+        xmin: number;
+        ymin: number;
+        xmax: number;
+        ymax: number;
+        limit?: number;
+        state?: string | null;
+        region?: string | null;
+        business_hub_id?: string | null;
+        feeder_id?: string | null;
+        status?: string | null;
+        condition?: string | null;
+        voltage_level?: string | null;
+        feeder_pillar_metering?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MapFeatureCollection"];
         };
       };
       /** @description Validation Error */

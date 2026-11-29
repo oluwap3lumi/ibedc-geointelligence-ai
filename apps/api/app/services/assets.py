@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import asc, desc, func, select
 from sqlalchemy.orm import Session
 
@@ -133,6 +133,72 @@ class FilterOptions(BaseModel):
     feeder_pillar_metering: list[str]
 
 
+class MapBounds(BaseModel):
+    """Validated WGS84 viewport bounds."""
+
+    xmin: float = Field(ge=2.5, le=15)
+    ymin: float = Field(ge=4, le=14)
+    xmax: float = Field(ge=2.5, le=15)
+    ymax: float = Field(ge=4, le=14)
+
+    @model_validator(mode="after")
+    def validate_order(self) -> MapBounds:
+        """Require a non-empty west/east and south/north extent."""
+
+        if self.xmin >= self.xmax or self.ymin >= self.ymax:
+            raise ValueError("Map bounds must have increasing coordinates")
+        return self
+
+
+class GeoJsonPoint(BaseModel):
+    """GeoJSON point geometry in longitude/latitude order."""
+
+    type: Literal["Point"] = "Point"
+    coordinates: tuple[float, float]
+
+
+class MapAssetProperties(BaseModel):
+    """Minimal, non-sensitive properties required by map rendering."""
+
+    row_id: int
+    asset_id: str | None
+    dss_name: str | None
+    state: str | None
+    region: str | None
+    status: str | None
+    condition: str
+    voltage_level: str
+    feeder_pillar_metering: str
+
+
+class MapAssetFeature(BaseModel):
+    """One valid-coordinate DSS map feature."""
+
+    type: Literal["Feature"] = "Feature"
+    id: int
+    geometry: GeoJsonPoint
+    properties: MapAssetProperties
+
+
+class MapCoverage(BaseModel):
+    """Coverage and viewport evidence accompanying map features."""
+
+    total_matches: int = Field(ge=0)
+    mappable_matches: int = Field(ge=0)
+    excluded_invalid_coordinates: int = Field(ge=0)
+    viewport_matches: int = Field(ge=0)
+    returned_features: int = Field(ge=0)
+    truncated: bool
+
+
+class MapFeatureCollection(BaseModel):
+    """GeoJSON feature collection with coverage as a foreign member."""
+
+    type: Literal["FeatureCollection"] = "FeatureCollection"
+    features: list[MapAssetFeature]
+    metadata: MapCoverage
+
+
 ASSET_COLUMNS = (
     AssetDss.id,
     AssetDss.asset_id,
@@ -211,6 +277,78 @@ def list_assets(
         total=total,
         page=page,
         page_size=page_size,
+    )
+
+
+def map_assets(
+    session: Session,
+    filters: AssetFilters,
+    bounds: MapBounds,
+    *,
+    v1_states: tuple[str, ...],
+    limit: int,
+) -> MapFeatureCollection:
+    """Return valid real DSS points inside a WGS84 viewport with coverage evidence."""
+
+    conditions = _conditions(filters, v1_states)
+    total_matches = (
+        session.scalar(select(func.count()).select_from(AssetDss).where(*conditions)) or 0
+    )
+    mappable_conditions = [*conditions, AssetDss.geom.is_not(None)]
+    mappable_matches = (
+        session.scalar(select(func.count()).select_from(AssetDss).where(*mappable_conditions)) or 0
+    )
+    viewport = func.ST_MakeEnvelope(bounds.xmin, bounds.ymin, bounds.xmax, bounds.ymax, 4326)
+    viewport_conditions = [*mappable_conditions, func.ST_Intersects(AssetDss.geom, viewport)]
+    viewport_matches = (
+        session.scalar(select(func.count()).select_from(AssetDss).where(*viewport_conditions)) or 0
+    )
+    rows = session.execute(
+        select(
+            AssetDss.id,
+            AssetDss.asset_id,
+            AssetDss.dss_name,
+            AssetDss.state,
+            AssetDss.region,
+            AssetDss.status,
+            AssetDss.condition,
+            AssetDss.voltage_level,
+            AssetDss.feeder_pillar_metering,
+            func.ST_Y(AssetDss.geom).label("latitude"),
+            func.ST_X(AssetDss.geom).label("longitude"),
+        )
+        .where(*viewport_conditions)
+        .order_by(AssetDss.id)
+        .limit(limit)
+    ).mappings()
+    features = [
+        MapAssetFeature(
+            id=row.id,
+            geometry=GeoJsonPoint(coordinates=(float(row.longitude), float(row.latitude))),
+            properties=MapAssetProperties(
+                row_id=row.id,
+                asset_id=row.asset_id,
+                dss_name=row.dss_name,
+                state=row.state,
+                region=row.region,
+                status=row.status,
+                condition=row.condition,
+                voltage_level=row.voltage_level,
+                feeder_pillar_metering=row.feeder_pillar_metering,
+            ),
+        )
+        for row in rows
+    ]
+    return MapFeatureCollection(
+        features=features,
+        metadata=MapCoverage(
+            total_matches=total_matches,
+            mappable_matches=mappable_matches,
+            excluded_invalid_coordinates=total_matches - mappable_matches,
+            viewport_matches=viewport_matches,
+            returned_features=len(features),
+            truncated=viewport_matches > len(features),
+        ),
     )
 
 

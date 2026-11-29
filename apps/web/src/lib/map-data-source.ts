@@ -1,4 +1,5 @@
 import type { FilterState } from "@/lib/filters";
+import type { components } from "@/lib/api-types";
 
 export type MapBounds = {
   xmin: number;
@@ -7,7 +8,7 @@ export type MapBounds = {
   ymax: number;
 };
 
-export type MapFeatureCollection = GeoJSON.FeatureCollection<GeoJSON.Point>;
+export type MapFeatureCollection = components["schemas"]["MapFeatureCollection"];
 
 export type MapDataRequest = {
   bounds: MapBounds;
@@ -28,12 +29,10 @@ export class ApiGeoJsonDataSource implements MapDataSource {
 
   async load(request: MapDataRequest, signal?: AbortSignal): Promise<MapFeatureCollection> {
     const url = new URL(this.endpoint, window.location.origin);
-    url.searchParams.set(
-      "bbox",
-      [request.bounds.xmin, request.bounds.ymin, request.bounds.xmax, request.bounds.ymax].join(
-        ",",
-      ),
-    );
+    for (const [key, value] of Object.entries(request.bounds)) {
+      url.searchParams.set(key, String(value));
+    }
+    url.searchParams.set("limit", "20000");
     Object.entries(request.filters).forEach(([key, value]) => {
       if (value) url.searchParams.set(key, value);
     });

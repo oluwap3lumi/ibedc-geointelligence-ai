@@ -875,6 +875,34 @@
         "title": "FilterOptions",
         "type": "object"
       },
+      "GeoJsonPoint": {
+        "description": "GeoJSON point geometry in longitude/latitude order.",
+        "properties": {
+          "coordinates": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "type": {
+            "const": "Point",
+            "default": "Point",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": ["coordinates"],
+        "title": "GeoJsonPoint",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1036,6 +1064,187 @@
           "filters"
         ],
         "title": "KpiSnapshot",
+        "type": "object"
+      },
+      "MapAssetFeature": {
+        "description": "One valid-coordinate DSS map feature.",
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/GeoJsonPoint"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/MapAssetProperties"
+          },
+          "type": {
+            "const": "Feature",
+            "default": "Feature",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": ["id", "geometry", "properties"],
+        "title": "MapAssetFeature",
+        "type": "object"
+      },
+      "MapAssetProperties": {
+        "description": "Minimal, non-sensitive properties required by map rendering.",
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "condition": {
+            "title": "Condition",
+            "type": "string"
+          },
+          "dss_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dss Name"
+          },
+          "feeder_pillar_metering": {
+            "title": "Feeder Pillar Metering",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "row_id": {
+            "title": "Row Id",
+            "type": "integer"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "voltage_level": {
+            "title": "Voltage Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_id",
+          "asset_id",
+          "dss_name",
+          "state",
+          "region",
+          "status",
+          "condition",
+          "voltage_level",
+          "feeder_pillar_metering"
+        ],
+        "title": "MapAssetProperties",
+        "type": "object"
+      },
+      "MapCoverage": {
+        "description": "Coverage and viewport evidence accompanying map features.",
+        "properties": {
+          "excluded_invalid_coordinates": {
+            "minimum": 0.0,
+            "title": "Excluded Invalid Coordinates",
+            "type": "integer"
+          },
+          "mappable_matches": {
+            "minimum": 0.0,
+            "title": "Mappable Matches",
+            "type": "integer"
+          },
+          "returned_features": {
+            "minimum": 0.0,
+            "title": "Returned Features",
+            "type": "integer"
+          },
+          "total_matches": {
+            "minimum": 0.0,
+            "title": "Total Matches",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "viewport_matches": {
+            "minimum": 0.0,
+            "title": "Viewport Matches",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_matches",
+          "mappable_matches",
+          "excluded_invalid_coordinates",
+          "viewport_matches",
+          "returned_features",
+          "truncated"
+        ],
+        "title": "MapCoverage",
+        "type": "object"
+      },
+      "MapFeatureCollection": {
+        "description": "GeoJSON feature collection with coverage as a foreign member.",
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/MapAssetFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/MapCoverage"
+          },
+          "type": {
+            "const": "FeatureCollection",
+            "default": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": ["features", "metadata"],
+        "title": "MapFeatureCollection",
         "type": "object"
       },
       "RatingDistributionRow": {
@@ -2372,6 +2581,222 @@
         },
         "summary": "Read Kpis",
         "tags": ["analytics"]
+      }
+    },
+    "/api/v1/map/assets.geojson": {
+      "get": {
+        "description": "Return valid real DSS points for the requested WGS84 viewport.",
+        "operationId": "read_map_assets_api_v1_map_assets_geojson_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "xmin",
+            "required": true,
+            "schema": {
+              "maximum": 15,
+              "minimum": 2.5,
+              "title": "Xmin",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ymin",
+            "required": true,
+            "schema": {
+              "maximum": 14,
+              "minimum": 4,
+              "title": "Ymin",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "xmax",
+            "required": true,
+            "schema": {
+              "maximum": 15,
+              "minimum": 2.5,
+              "title": "Xmax",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ymax",
+            "required": true,
+            "schema": {
+              "maximum": 14,
+              "minimum": 4,
+              "title": "Ymax",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25000,
+              "maximum": 25000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "in": "query",
+            "name": "business_hub_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Business Hub Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "condition",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Condition"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voltage_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Voltage Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "feeder_pillar_metering",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Feeder Pillar Metering"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapFeatureCollection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Map Assets",
+        "tags": ["map"]
       }
     },
     "/api/v1/meta": {

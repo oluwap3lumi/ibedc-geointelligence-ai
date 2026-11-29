@@ -27,6 +27,7 @@ def test_v1_routes_are_get_only() -> None:
         "/api/v1/assets/{asset_id}",
         "/api/v1/assets/rows/{row_id}",
         "/api/v1/assets/export.csv",
+        "/api/v1/map/assets.geojson",
         "/api/v1/data-quality/summary",
         "/api/v1/data-quality/issues",
         "/api/v1/filters/options",
@@ -61,3 +62,17 @@ def test_filter_contract_supports_operational_cascade() -> None:
 def test_csv_values_neutralize_spreadsheet_formulas() -> None:
     assert _safe_csv_value("=SUM(A1:A2)") == "'=SUM(A1:A2)"
     assert _safe_csv_value("DSS-001") == "DSS-001"
+
+
+def test_map_rejects_inverted_bounds_before_query() -> None:
+    application = create_app(Settings(app_env="test"))
+    application.dependency_overrides[get_db_session] = _unused_session
+    client = TestClient(application)
+
+    response = client.get(
+        "/api/v1/map/assets.geojson",
+        params={"xmin": 6, "ymin": 6, "xmax": 3, "ymax": 10},
+    )
+
+    assert response.status_code == 422
+    assert "increasing coordinates" in response.json()["detail"]

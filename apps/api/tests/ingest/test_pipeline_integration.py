@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AssetDss, StagingDssRaw
 from app.ingest.pipeline import ingest_workbook
+from app.services.assets import AssetFilters, MapBounds, map_assets
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 
@@ -46,6 +47,24 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
             .select_from(AssetDss)
             .where(AssetDss.ingest_batch_id == first.batch_id)
         )
+        bounds = MapBounds(xmin=2.5, ymin=4, xmax=15, ymax=14)
+        filters = AssetFilters(state="OYO")
+        scope = ("OYO", "OGUN", "KWARA")
+        result = map_assets(session, filters, bounds, v1_states=scope, limit=1)
+        expected_total = session.scalar(
+            select(func.count()).select_from(AssetDss).where(AssetDss.state == "OYO")
+        )
+        expected_mappable = session.scalar(
+            select(func.count())
+            .select_from(AssetDss)
+            .where(AssetDss.state == "OYO", AssetDss.geom.is_not(None))
+        )
+        assert expected_mappable is not None and expected_mappable > 1
+        assert result.metadata.total_matches == expected_total
+        assert result.metadata.viewport_matches == expected_mappable
+        assert result.metadata.mappable_matches == expected_mappable
+        assert result.metadata.truncated and result.metadata.returned_features == 1
+        assert result.features[0].properties.state == "OYO"
     engine.dispose()
 
     assert first.reused is False

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/v1/filters/options**", async (route) => {
     const url = new URL(route.request().url());
@@ -178,6 +178,7 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await page.getByLabel("Business Hub").selectOption("H-01");
   await expect(page).toHaveURL(/business_hub_id=H-01/);
   await page.getByLabel("Feeder", { exact: true }).selectOption("F-01");
+  await expect(page).toHaveURL(/feeder_id=F-01/, { timeout: 30_000 });
 
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
@@ -220,16 +221,35 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
     .getByRole("link", { name: "Command Centre" })
     .evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration));
   expect(reducedDuration).toBeLessThanOrEqual(0.001);
+});
 
-  await page.getByRole("link", { name: "Network Map" }).click();
-  await expect(page).toHaveURL(/\/map\?/, { timeout: 180_000 });
+test("loads coordinate coverage on the keyless map", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.route("**/api/v1/map/assets.geojson?**", async (route) => {
+    await route.fulfill({
+      json: {
+        type: "FeatureCollection",
+        features: [],
+        metadata: {
+          total_matches: 2,
+          mappable_matches: 0,
+          excluded_invalid_coordinates: 2,
+          viewport_matches: 0,
+          returned_features: 0,
+          truncated: false,
+        },
+      },
+    });
+  });
+  await page.goto("/map", { timeout: 180_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Network Map" })).toBeVisible({
     timeout: 180_000,
   });
   await expect(
     page.getByRole("application", { name: "Interactive map of the IBEDC V1 geographic scope" }),
   ).toBeVisible();
-  await expect(page.getByText("Asset layer pending Task 2")).toBeVisible();
+  await expect(page.getByText("DSS asset layer")).toBeVisible();
+  await expect(page.getByText("0 of 2 matched records mappable")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText("Basemap key required")).toBeVisible();
   const mapAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
