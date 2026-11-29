@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { LoadingState } from "@/components/states/view-states";
 import { AppQueryProvider } from "@/components/query-provider";
 import { ThemeProvider } from "@/components/theme-provider";
+import { getEnterpriseGatewayUrl } from "@/lib/arcgis-enterprise";
 
 import "./globals.css";
 
@@ -62,7 +63,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             <FilterProvider>
               <AppQueryProvider>
-                <AppShell>{children}</AppShell>
+                <AppShell
+                  enterpriseUrl={getEnterpriseGatewayUrl(process.env.ARCGIS_ENTERPRISE_URL)}
+                >
+                  {children}
+                </AppShell>
               </AppQueryProvider>
             </FilterProvider>
           </Suspense>

@@ -34,6 +34,17 @@ notice. No credential is committed or silently substituted.
 
 ## Consequences
 
+The sidebar gateway reads `ARCGIS_ENTERPRISE_URL` when the app is built. For local Next.js
+development, set it in `apps/web/.env.local`. Compose passes the root environment setting to
+the web service. Use the approved HTTPS portal address without credentials, query parameters or
+fragments.
+An empty or invalid value hides the gateway.
+
+The `ArcGISAdapter` interface extends `MapDataSource` for a future authenticated FeatureServer.
+An implementation must honor viewport and filter requests, preserve record traceability and
+coverage counts, and support cancellation. Authentication and FeatureServer configuration require
+a separate decision before implementation.
+
 - A valid referrer-restricted basemap credential is required for an Esri-hosted contextual basemap.
 - The large SDK stays out of server execution and is split behind dynamic module imports, but map
   route bundle size remains a measurement target.

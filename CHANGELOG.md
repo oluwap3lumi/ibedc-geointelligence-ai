@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Configurable ArcGIS Enterprise gateway and a documented FeatureServer adapter interface.
+
 - A seeded, opt-in demo feeder and connectivity overlay served separately from DSS data.
 
 - Click-to-measure geodesic distance and a filter-aware PostGIS radius search for nearby DSS.

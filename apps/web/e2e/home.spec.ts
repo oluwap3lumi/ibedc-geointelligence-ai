@@ -164,6 +164,16 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
     }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).toBeVisible();
+  await page
+    .context()
+    .route("https://portal.test/portal/home/", (route) =>
+      route.fulfill({ body: "Synthetic portal destination" }),
+    );
+  const gateway = page.getByRole("link", { name: /Open IBEDC ArcGIS Enterprise/ });
+  await expect(gateway).toHaveAttribute("rel", "noopener noreferrer");
+  const [portal] = await Promise.all([page.waitForEvent("popup"), gateway.click()]);
+  await expect(portal).toHaveURL("https://portal.test/portal/home/");
+  await portal.close();
   await expect(page.getByRole("article").filter({ hasText: "DSS records" }).first()).toBeVisible();
 
   const darkThemeAudit = await new AxeBuilder({ page })
@@ -213,6 +223,7 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page).toHaveTitle(/IBEDC/);
   const lightThemeAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { ExternalLink, Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
@@ -23,7 +23,13 @@ function getSidebarSnapshot() {
   return localStorage.getItem(sidebarKey) === "true";
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  enterpriseUrl,
+}: {
+  children: ReactNode;
+  enterpriseUrl?: string;
+}) {
   const pathname = usePathname();
   const { hrefWithFilters } = useFilters();
   const collapsed = useSyncExternalStore(subscribeToSidebar, getSidebarSnapshot, () => false);
@@ -108,6 +114,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          {enterpriseUrl ? (
+            <a
+              href={enterpriseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open IBEDC ArcGIS Enterprise (opens in a new tab)"
+              title="Open IBEDC ArcGIS Enterprise"
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                collapsed && "lg:justify-center lg:px-0",
+              )}
+            >
+              <ExternalLink aria-hidden="true" className="size-4.5 shrink-0" />
+              {!collapsed && <span>Open IBEDC ArcGIS Enterprise</span>}
+            </a>
+          ) : null}
         </nav>
         <div className="border-t border-sidebar-border p-3">
           <button

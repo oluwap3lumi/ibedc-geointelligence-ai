@@ -25,6 +25,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       NEXT_PUBLIC_API_BASE_URL: "http://api.test/api/v1",
+      ARCGIS_ENTERPRISE_URL: "https://portal.test/portal/home/",
     },
   },
 });
