@@ -3,10 +3,11 @@
 import csv
 import io
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import Field
 from sqlalchemy.orm import Session
 
@@ -47,6 +48,14 @@ from app.services.kpis import (
 router = APIRouter(prefix="/api/v1")
 DatabaseSession = Annotated[Session, Depends(get_db_session)]
 ApplicationSettings = Annotated[Settings, Depends(get_settings)]
+
+
+@router.get("/map/demo-network.geojson", tags=["map"], response_class=FileResponse)
+def read_demo_network() -> FileResponse:
+    """Serve the isolated, reproducible demonstration overlay."""
+
+    path = Path(__file__).resolve().parents[2] / "services" / "demo_network.geojson"
+    return FileResponse(path, media_type="application/geo+json")
 
 
 @router.get("/meta", tags=["metadata"])

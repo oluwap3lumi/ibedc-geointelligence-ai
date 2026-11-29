@@ -38,6 +38,10 @@ export function MapWorkspace() {
   const [layerError, setLayerError] = useState(false);
   const [retry, setRetry] = useState(0);
   const layerRef = useRef<GeoJSONLayer | null>(null);
+  const demoLayerRef = useRef<GeoJSONLayer | null>(null);
+  const [demoVisible, setDemoVisible] = useState(false);
+  const [demoError, setDemoError] = useState(false);
+  const [demoDetails, setDemoDetails] = useState<string>();
   const layerSettings = useRef({ visible: true, opacity: 1 });
   const featuresRef = useRef<AssetFeature[]>([]);
   const corner = useRef<Coordinate | null>(null);
@@ -84,7 +88,7 @@ export function MapWorkspace() {
   });
 
   useEffect(() => {
-    if (!view || (!visible && !spatialMode)) return;
+    if (!view || (!visible && !spatialMode && !demoVisible)) return;
     let current = true;
     let click = 0;
     const handle = view.on("click", (event) => {
@@ -139,12 +143,23 @@ export function MapWorkspace() {
         return;
       }
       const layer = layerRef.current;
-      if (!layer) return;
+      const demoLayer = demoLayerRef.current;
+      const include = [visible ? layer : null, demoVisible ? demoLayer : null].filter(
+        (candidate) => candidate !== null,
+      );
+      if (!include.length) return;
       void view
-        .hitTest(event, { include: layer })
+        .hitTest(event, { include })
         .then(({ results }) => {
           if (!current || clickId !== click || layer !== layerRef.current) return;
           const hit = results.find((result) => result.type === "graphic");
+          setDemoDetails(undefined);
+          if (hit?.type === "graphic" && demoLayer && hit.graphic.layer === demoLayer) {
+            const label: unknown = hit.graphic.attributes?.label;
+            setAsset(undefined);
+            setDemoDetails(typeof label === "string" ? label : "Illustrative feeder feature");
+            return;
+          }
           if (hit?.type === "graphic" && hit.graphic.isAggregate) {
             setAsset(undefined);
             void view
@@ -166,7 +181,7 @@ export function MapWorkspace() {
       current = false;
       handle.remove();
     };
-  }, [view, visible, selecting, spatialMode, origin, destination]);
+  }, [view, visible, selecting, spatialMode, origin, destination, demoVisible]);
 
   function changeSpatialMode(mode?: SpatialMode) {
     setSpatialMode(mode);
@@ -209,6 +224,49 @@ export function MapWorkspace() {
       layerRef.current.opacity = opacity;
     }
   }, [visible, opacity]);
+
+  useEffect(() => {
+    const map = view?.map;
+    if (!view || !map || !apiBase || !demoVisible) return;
+    let disposed = false;
+    let layer: GeoJSONLayer | undefined;
+    void import("@arcgis/core/layers/GeoJSONLayer.js")
+      .then(async ({ default: GeoJSONLayer }) => {
+        if (disposed) return;
+        layer = new GeoJSONLayer({
+          url: `${apiBase}/map/demo-network.geojson`,
+          title: "DEMO DATA · Feeder routes and connectivity",
+          renderer: {
+            type: "unique-value",
+            field: "kind",
+            uniqueValueInfos: [
+              {
+                value: "route",
+                symbol: { type: "simple-line", color: "#c084fc", width: 3, style: "dash" },
+              },
+              {
+                value: "connectivity",
+                symbol: { type: "simple-line", color: "#f0abfc", width: 2, style: "short-dash" },
+              },
+            ],
+          },
+        });
+        map.add(layer);
+        await view.whenLayerView(layer);
+        if (!disposed) demoLayerRef.current = layer;
+      })
+      .catch(() => {
+        if (!disposed) setDemoError(true);
+      });
+    return () => {
+      disposed = true;
+      demoLayerRef.current = null;
+      if (layer) {
+        if (!map.destroyed) map.remove(layer);
+        layer.destroy();
+      }
+    };
+  }, [view, apiBase, demoVisible]);
 
   useEffect(() => {
     let disposed = false;
@@ -430,6 +488,27 @@ export function MapWorkspace() {
           )}
         </ul>
         <p className="text-xs text-muted-foreground">Clusters use the most common status.</p>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={demoVisible}
+            disabled={!view || !apiBase}
+            onChange={(event) => {
+              setDemoVisible(event.target.checked);
+              setDemoDetails(undefined);
+              setDemoError(false);
+            }}
+          />
+          Feeder routes and connectivity <strong>DEMO DATA</strong>
+        </label>
+        {demoVisible ? (
+          <p className="text-sm" aria-label="Demo network legend">
+            <strong>DEMO DATA</strong> · Dashed purple routes and pink branches are illustrative.
+          </p>
+        ) : null}
+        {demoError ? (
+          <p role="alert">The demo overlay could not load. Toggle it to retry.</p>
+        ) : null}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <button
@@ -620,6 +699,19 @@ export function MapWorkspace() {
             <code className="mx-1 text-foreground">NEXT_PUBLIC_ARCGIS_BASEMAP_API_KEY</code>
             to enable Esri Basemap Styles.
           </div>
+        ) : null}
+        {demoVisible && demoDetails ? (
+          <aside
+            aria-label="Demo feeder details"
+            className="absolute bottom-4 left-4 max-w-xs rounded-xl border bg-card p-4 shadow-lg"
+          >
+            <strong>DEMO DATA</strong>
+            <p>{demoDetails}</p>
+            <p className="text-sm">Illustrative feeder geometry and connectivity.</p>
+            <button type="button" onClick={() => setDemoDetails(undefined)}>
+              Close
+            </button>
+          </aside>
         ) : null}
         {asset && visible ? (
           <aside

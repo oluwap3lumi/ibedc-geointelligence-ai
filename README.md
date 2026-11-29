@@ -1,5 +1,10 @@
 # IBEDC GeoIntelligence AI
 
+The map's **DEMO DATA** toggle loads fictional feeder routes and connectivity from a separate
+GeoJSON endpoint. Regenerate the checked-in overlay with `python scripts/make_demo_network.py`.
+The generator uses a fixed seed and reads no workbook or database. DSS analytics, proximity
+queries and register exports use the asset tables exclusively.
+
 Enterprise geospatial intelligence for IBEDC's governed technical asset register. V1 will provide
 an executive command centre, read-only asset APIs, geographic intelligence for Oyo, Ogun, and
 Kwara, and an evidence-backed AI Data Copilot.

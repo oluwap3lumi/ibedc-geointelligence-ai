@@ -1,0 +1,144 @@
+{
+  "type": "FeatureCollection",
+  "is_demo": true,
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3.6,
+            7.5
+          ],
+          [
+            3.6823,
+            7.58
+          ],
+          [
+            3.85,
+            7.62
+          ]
+        ]
+      },
+      "properties": {
+        "is_demo": true,
+        "kind": "route",
+        "label": "Illustrative feeder 1 route"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3.6823,
+            7.58
+          ],
+          [
+            3.79,
+            7.45
+          ]
+        ]
+      },
+      "properties": {
+        "is_demo": true,
+        "kind": "connectivity",
+        "label": "Illustrative feeder 1 connectivity"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3.7,
+            6.9
+          ],
+          [
+            3.8472,
+            6.98
+          ],
+          [
+            3.95,
+            7.02
+          ]
+        ]
+      },
+      "properties": {
+        "is_demo": true,
+        "kind": "route",
+        "label": "Illustrative feeder 2 route"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3.8472,
+            6.98
+          ],
+          [
+            3.89,
+            6.85
+          ]
+        ]
+      },
+      "properties": {
+        "is_demo": true,
+        "kind": "connectivity",
+        "label": "Illustrative feeder 2 connectivity"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4.6,
+            8.6
+          ],
+          [
+            4.6957,
+            8.68
+          ],
+          [
+            4.85,
+            8.72
+          ]
+        ]
+      },
+      "properties": {
+        "is_demo": true,
+        "kind": "route",
+        "label": "Illustrative feeder 3 route"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4.6957,
+            8.68
+          ],
+          [
+            4.79,
+            8.55
+          ]
+        ]
+      },
+      "properties": {
+        "is_demo": true,
+        "kind": "connectivity",
+        "label": "Illustrative feeder 3 connectivity"
+      }
+    }
+  ]
+}

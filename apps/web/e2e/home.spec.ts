@@ -278,6 +278,24 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
   await page.getByRole("button", { name: "Find nearby DSS" }).click();
   await map.click({ position: centre });
   await expect(page.getByText("Showing 0 of 0 nearby DSS records")).toBeVisible();
+  const demo = page.getByRole("checkbox", { name: /Feeder routes and connectivity/ });
+  await expect(demo).not.toBeChecked();
+  await page.route("**/api/v1/map/demo-network.geojson", (route) =>
+    route.fulfill({
+      contentType: "application/geo+json",
+      path: "../api/app/services/demo_network.geojson",
+    }),
+  );
+  const demoRequest = page.waitForResponse("**/api/v1/map/demo-network.geojson");
+  await demo.check();
+  expect((await demoRequest).ok()).toBe(true);
+  await expect(
+    page.getByText("Dashed purple routes and pink branches are illustrative."),
+  ).toBeVisible();
+  await demo.uncheck();
+  await expect(
+    page.getByText("Dashed purple routes and pink branches are illustrative."),
+  ).toHaveCount(0);
   await expect(page.getByText("Basemap key required")).toBeVisible();
   const mapAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

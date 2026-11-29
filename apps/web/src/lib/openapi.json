@@ -2868,6 +2868,19 @@
         "tags": ["map"]
       }
     },
+    "/api/v1/map/demo-network.geojson": {
+      "get": {
+        "description": "Serve the isolated, reproducible demonstration overlay.",
+        "operationId": "read_demo_network_api_v1_map_demo_network_geojson_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Demo Network",
+        "tags": ["map"]
+      }
+    },
     "/api/v1/map/distance": {
       "get": {
         "description": "Measure the geodesic distance between two map clicks.",

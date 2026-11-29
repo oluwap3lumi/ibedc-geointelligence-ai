@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from typing import cast
 
 from fastapi.testclient import TestClient
+from scripts.make_demo_network import build_demo_network
 from sqlalchemy.orm import Session
 
 from app.api.v1.router import _safe_csv_value
@@ -30,6 +31,7 @@ def test_v1_routes_are_get_only() -> None:
         "/api/v1/map/assets.geojson",
         "/api/v1/map/distance",
         "/api/v1/map/nearby",
+        "/api/v1/map/demo-network.geojson",
         "/api/v1/data-quality/summary",
         "/api/v1/data-quality/issues",
         "/api/v1/filters/options",
@@ -91,3 +93,20 @@ def test_nearby_rejects_excessive_radius_and_out_of_scope_state() -> None:
     )
     assert response.status_code == 422
     assert response.json()["detail"] == "State is outside the configured V1 scope"
+
+
+def test_demo_overlay_is_reproducible_and_explicitly_labelled() -> None:
+    client = TestClient(create_app(Settings(app_env="test")))
+    response = client.get("/api/v1/map/demo-network.geojson")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/geo+json"
+    payload = response.json()
+    assert payload == build_demo_network()
+    assert payload["is_demo"] is True
+    assert {feature["properties"]["kind"] for feature in payload["features"]} == {
+        "route",
+        "connectivity",
+    }
+    for feature in payload["features"]:
+        assert feature["properties"]["is_demo"] is True
+        assert feature["geometry"]["type"] == "LineString"
