@@ -65,6 +65,11 @@ download flow. Development reports can run with `COPILOT_ENABLED`, the reader DS
 export signing key configured, without an OpenAI model or credential. Production access
 remains disabled pending role enforcement.
 
+Choose the condition and feeder-pillar metering PDF template for a combined executive
+report. Both sections share the same register filters and each reports its own classified
+and eligible counts alongside Unknown. Copilot selects this template with
+`template: "condition_metering"` and `format: "pdf"`.
+
 The web workspace shares one Copilot conversation across route navigation. Use the floating
 Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,
 warnings and links to supporting register rows returned in the final SSE event. Stop cancels

@@ -941,6 +941,7 @@ export interface components {
     ReportRequest: {
       /**
        * Aggregate
+       * @default count
        * @enum {string}
        */
       aggregate: "count" | "sum_recorded_rating";
@@ -964,6 +965,12 @@ export interface components {
             | "feeder_pillar_metering"
           )
         | null;
+      /**
+       * Template
+       * @default summary
+       * @enum {string}
+       */
+      template: "summary" | "condition_metering";
     };
     /**
      * ToolData

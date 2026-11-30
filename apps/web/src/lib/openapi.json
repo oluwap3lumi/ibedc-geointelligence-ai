@@ -1487,6 +1487,7 @@
         "description": "Allowlisted report parameters without free-form content or file paths.",
         "properties": {
           "aggregate": {
+            "default": "count",
             "enum": ["count", "sum_recorded_rating"],
             "title": "Aggregate",
             "type": "string"
@@ -1524,9 +1525,15 @@
               }
             ],
             "title": "Group By"
+          },
+          "template": {
+            "default": "summary",
+            "enum": ["summary", "condition_metering"],
+            "title": "Template",
+            "type": "string"
           }
         },
-        "required": ["format", "aggregate"],
+        "required": ["format"],
         "title": "ReportRequest",
         "type": "object"
       },

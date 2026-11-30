@@ -143,6 +143,18 @@ def _distribution(
     field = subquery.c[field_name]
     rows = session.execute(select(field, func.count()).group_by(field)).all()
     counts = {str(value) if value is not None else "unknown": count for value, count in rows}
+    return distribution_from_counts(counts, field_name, classified_values)
+
+
+CONDITION_VALUES = frozenset({"good", "bad"})
+METERING_VALUES = frozenset({"metered", "unmetered"})
+
+
+def distribution_from_counts(
+    counts: dict[str, int], field_name: str, classified_values: frozenset[str]
+) -> DistributionMetric:
+    """Apply the shared dashboard coverage rule to a grouped count."""
+
     eligible = sum(counts.values())
     used = sum(count for value, count in counts.items() if value in classified_values)
     return DistributionMetric(
@@ -167,12 +179,12 @@ def get_kpis(session: Session, filters: KpiFilters | None = None) -> KpiSnapshot
     return KpiSnapshot(
         total_dss_records=total,
         status=_distribution(session, query, "status", frozenset({"active", "inactive"})),
-        condition=_distribution(session, query, "condition", frozenset({"good", "bad"})),
+        condition=_distribution(session, query, "condition", CONDITION_VALUES),
         feeder_pillar_metering=_distribution(
             session,
             query,
             "feeder_pillar_metering",
-            frozenset({"metered", "unmetered"}),
+            METERING_VALUES,
         ),
         voltage_level=_distribution(session, query, "voltage_level", frozenset({"11_kv", "33_kv"})),
         recorded_transformer_rating=RatingMetric(

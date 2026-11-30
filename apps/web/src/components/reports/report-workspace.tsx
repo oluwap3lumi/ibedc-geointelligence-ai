@@ -14,6 +14,7 @@ type ReportResult = components["schemas"]["ToolEnvelope"];
 export function ReportWorkspace() {
   const { filters } = useFilters();
   const [format, setFormat] = useState<ReportRequest["format"]>("pdf");
+  const [template, setTemplate] = useState<ReportRequest["template"]>("summary");
   const [aggregate, setAggregate] = useState<ReportRequest["aggregate"]>("count");
   const [groupBy, setGroupBy] = useState<ReportRequest["group_by"]>("state");
   const [result, setResult] = useState<ReportResult>();
@@ -23,6 +24,7 @@ export function ReportWorkspace() {
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
   const download = result && apiBase ? copilotDownloadHref(result.ui?.export, apiBase) : null;
   const fieldStyle = "mt-1 block w-full rounded-md border bg-background p-2";
+  const combined = template === "condition_metering";
 
   useEffect(() => () => active.current?.abort(), []);
 
@@ -34,9 +36,10 @@ export function ReportWorkspace() {
     setResult(undefined);
     setError(undefined);
     const body: ReportRequest = {
-      format,
-      aggregate,
-      group_by: groupBy || null,
+      format: combined ? "pdf" : format,
+      template: combined ? "condition_metering" : "summary",
+      aggregate: combined ? "count" : aggregate,
+      group_by: combined ? null : groupBy || null,
       filters: filterKeys.flatMap((field) => {
         const value = filters[field];
         return value ? [{ field, operator: "eq" as const, values: [value] }] : [];
@@ -84,46 +87,70 @@ export function ReportWorkspace() {
         >
           <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-3">
             <legend className="sr-only">Report options</legend>
-            <label>
-              Format
+            <label className="sm:col-span-3">
+              Report template
               <select
                 className={fieldStyle}
-                value={format}
-                onChange={(event) => setFormat(event.target.value as ReportRequest["format"])}
+                value={template}
+                onChange={(event) => setTemplate(event.target.value as ReportRequest["template"])}
               >
-                <option value="pdf">Executive PDF</option>
-                <option value="xlsx">Excel workbook</option>
+                <option value="summary">Filtered DSS summary</option>
+                <option value="condition_metering">Condition and feeder pillar metering PDF</option>
               </select>
             </label>
-            <label>
-              Measure
-              <select
-                className={fieldStyle}
-                value={aggregate}
-                onChange={(event) => setAggregate(event.target.value as ReportRequest["aggregate"])}
-              >
-                <option value="count">DSS record count</option>
-                <option value="sum_recorded_rating">Recorded rating sum (unit unconfirmed)</option>
-              </select>
-            </label>
-            <label>
-              Group by
-              <select
-                className={fieldStyle}
-                value={groupBy ?? ""}
-                onChange={(event) =>
-                  setGroupBy((event.target.value || null) as ReportRequest["group_by"])
-                }
-              >
-                <option value="">No grouping</option>
-                <option value="state">State</option>
-                <option value="region">Region</option>
-                <option value="condition">Equipment condition</option>
-                <option value="feeder_pillar_metering">Feeder pillar metering</option>
-                <option value="status">Operating status</option>
-                <option value="voltage_level">High-side voltage</option>
-              </select>
-            </label>
+            {combined ? (
+              <p className="text-sm text-muted-foreground sm:col-span-3">
+                The PDF includes separate condition and metering sections with classification
+                coverage.
+              </p>
+            ) : (
+              <>
+                <label>
+                  Format
+                  <select
+                    className={fieldStyle}
+                    value={format}
+                    onChange={(event) => setFormat(event.target.value as ReportRequest["format"])}
+                  >
+                    <option value="pdf">Executive PDF</option>
+                    <option value="xlsx">Excel workbook</option>
+                  </select>
+                </label>
+                <label>
+                  Measure
+                  <select
+                    className={fieldStyle}
+                    value={aggregate}
+                    onChange={(event) =>
+                      setAggregate(event.target.value as ReportRequest["aggregate"])
+                    }
+                  >
+                    <option value="count">DSS record count</option>
+                    <option value="sum_recorded_rating">
+                      Recorded rating sum (unit unconfirmed)
+                    </option>
+                  </select>
+                </label>
+                <label>
+                  Group by
+                  <select
+                    className={fieldStyle}
+                    value={groupBy ?? ""}
+                    onChange={(event) =>
+                      setGroupBy((event.target.value || null) as ReportRequest["group_by"])
+                    }
+                  >
+                    <option value="">No grouping</option>
+                    <option value="state">State</option>
+                    <option value="region">Region</option>
+                    <option value="condition">Equipment condition</option>
+                    <option value="feeder_pillar_metering">Feeder pillar metering</option>
+                    <option value="status">Operating status</option>
+                    <option value="voltage_level">High-side voltage</option>
+                  </select>
+                </label>
+              </>
+            )}
           </fieldset>
           <Button type="submit" disabled={!apiBase || pending}>
             {pending ? "Generating report…" : "Generate report"}

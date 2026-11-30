@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Combined executive PDF for equipment condition and feeder-pillar metering coverage.
+
 - Standalone Reports workspace for governed Excel and PDF downloads without a model call.
 
 - Private Copilot executive PDFs with evidence, grouped counts and snapshot-date footers.

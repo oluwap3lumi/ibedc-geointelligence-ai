@@ -155,3 +155,41 @@ def test_standalone_report_requires_no_model(tmp_path: Path) -> None:
         "/api/v1/copilot/reports", json={"format": "pdf", "aggregate": "count"}
     )
     assert response.status_code == 503
+
+
+def test_executive_pdf_keeps_independent_condition_and_metering_coverage(tmp_path: Path) -> None:
+    class ExecutiveRunner:
+        def execute(self, spec: QuerySpec) -> list[dict[str, str | int]]:
+            assert spec.aggregate == "count"
+            if spec.group_by == "condition":
+                values = {"good": 4, "bad": 1, "unknown": 2}
+            else:
+                assert spec.group_by == "feeder_pillar_metering"
+                values = {"metered": 3, "unmetered": 1, "unknown": 3}
+            return [
+                {"group": name, "value": count, "_total": 7, "_used": 7, "_groups": 3}
+                for name, count in values.items()
+            ]
+
+    settings = Settings(
+        app_env="test",
+        copilot_export_dir=str(tmp_path),
+        copilot_export_signing_key=SecretStr("synthetic-signing-key-for-fixture-only"),
+    )
+    browser = TestClient(create_app(settings, asset_runner=ExecutiveRunner()))
+    result = browser.post(
+        "/api/v1/copilot/reports",
+        json={"format": "pdf", "template": "condition_metering"},
+    )
+    assert result.status_code == 200
+    report = result.json()
+    metrics = report["data"]["aggregates"]
+    assert metrics["condition"]["coverage"]["used"] == 5
+    assert metrics["feeder_pillar_metering"]["coverage"]["used"] == 4
+    assert report["data"]["total_matches"] == 7
+    response = browser.get(report["ui"]["export"]["download"]["download_url"])
+    assert response.status_code == 200
+    streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", response.content, re.DOTALL)
+    text = b"\n".join(zlib.decompress(stream) for stream in streams)
+    assert b"Equipment condition" in text and b"Feeder pillar metering" in text
+    assert b"Classified records: 5 of 7" in text and b"Classified records: 4 of 7" in text

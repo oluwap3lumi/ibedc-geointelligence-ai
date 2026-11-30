@@ -6,16 +6,30 @@ test("generates a scoped report from the standalone Reports page", async ({ page
   test.setTimeout(90_000);
   const token = `${"a".repeat(32)}.9999999999.${"b".repeat(64)}`;
   const path = `/api/v1/copilot/exports/${token}`;
+  let combinedRequested = false;
   await page.route("**/api/v1/copilot/reports", (route) => {
-    expect(route.request().postDataJSON()).toEqual({
-      format: "xlsx",
-      aggregate: "count",
-      group_by: "condition",
-      filters: [{ field: "state", operator: "eq", values: ["OYO"] }],
-    });
+    const body = route.request().postDataJSON();
+    combinedRequested = body.template === "condition_metering";
+    expect(body).toEqual(
+      combinedRequested
+        ? {
+            format: "pdf",
+            template: "condition_metering",
+            aggregate: "count",
+            group_by: null,
+            filters: [{ field: "state", operator: "eq", values: ["OYO"] }],
+          }
+        : {
+            format: "xlsx",
+            template: "summary",
+            aggregate: "count",
+            group_by: "condition",
+            filters: [{ field: "state", operator: "eq", values: ["OYO"] }],
+          },
+    );
     return route.fulfill({
       json: {
-        summary: "Excel report ready.",
+        summary: combinedRequested ? "Executive PDF ready." : "Excel report ready.",
         evidence: {
           query_spec: "State = OYO",
           coverage: { note: "7 of 7 matched records counted." },
@@ -41,6 +55,10 @@ test("generates a scoped report from the standalone Reports page", async ({ page
     page.getByRole("link", { name: "Download report" }).click(),
   ]);
   expect(download.suggestedFilename()).toBe("ibedc-dss-report.xlsx");
+  await page.getByRole("combobox", { name: "Report template" }).selectOption("condition_metering");
+  await page.getByRole("button", { name: "Generate report" }).click();
+  await expect(page.getByText("Executive PDF ready.")).toBeVisible();
+  expect(combinedRequested).toBe(true);
 });
 
 test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {

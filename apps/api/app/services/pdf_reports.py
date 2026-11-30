@@ -75,7 +75,12 @@ def write_pdf(path: Path, definition: ReportDefinition, source: ToolEnvelope) ->
     pdf.set_author("IBEDC GeoIntelligence")
     pdf.add_page()
     pdf.paragraph("IBEDC GEOINTELLIGENCE", bold=True)
-    pdf.paragraph("DSS executive report", bold=True, size=22)
+    title = (
+        "Condition and feeder pillar metering"
+        if definition.template == "condition_metering"
+        else "DSS executive report"
+    )
+    pdf.paragraph(title, bold=True, size=22)
     pdf.ln(7)
     pdf.paragraph(f"Data snapshot: {snapshot}")
     pdf.paragraph(f"V1 scope: {', '.join(definition.states)}")
@@ -83,6 +88,27 @@ def write_pdf(path: Path, definition: ReportDefinition, source: ToolEnvelope) ->
     pdf.paragraph(source.summary)
     pdf.paragraph(f"Matched DSS records: {source.data.total_matches}")
     aggregates = source.data.aggregates or {}
+    if definition.template == "condition_metering":
+        for field, section_title in (
+            ("condition", "Equipment condition"),
+            ("feeder_pillar_metering", "Feeder pillar metering"),
+        ):
+            metric = aggregates.get(field)
+            if not isinstance(metric, dict):
+                raise ValueError("Report is missing a distribution")
+            counts, coverage = metric.get("counts"), metric.get("coverage")
+            if not isinstance(counts, dict) or not isinstance(coverage, dict):
+                raise ValueError("Report is missing counts or coverage")
+            pdf.add_page()
+            pdf.paragraph(section_title, bold=True, size=17)
+            pdf.paragraph(f"Classified records: {coverage['used']} of {coverage['eligible']}")
+            _count_chart(
+                pdf, [{"group": key.capitalize(), "value": value} for key, value in counts.items()]
+            )
+            for key, value in counts.items():
+                pdf.paragraph(f"{key.capitalize()}: {value}")
+            if field == "feeder_pillar_metering":
+                pdf.paragraph("This measure describes feeder pillars.")
     groups = aggregates.get("groups")
     if isinstance(groups, list) and groups:
         if definition.aggregate == "count":
