@@ -2,7 +2,13 @@
 
 import { AlertTriangle, CheckCircle2, LoaderCircle, MapPinned } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  clearCopilotMapAction,
+  getCopilotMapSnapshot,
+  readCopilotMapAction,
+  subscribeToCopilotMapAction,
+} from "@/lib/copilot-actions";
 import { getArcGisMapConfig, V1_MAP_EXTENT } from "@/lib/map-config";
 import { useFilters } from "@/components/filters/filter-provider";
 import { FilterBar } from "@/components/filters/filter-bar";
@@ -47,6 +53,19 @@ export function MapWorkspace() {
   const { filters, hrefWithFilters } = useFilters();
   const [view, setView] = useState<MapView>();
   const [coverage, setCoverage] = useState<MapFeatureCollection["metadata"]>();
+  const mapActionSnapshot = useSyncExternalStore(
+    subscribeToCopilotMapAction,
+    getCopilotMapSnapshot,
+    () => null,
+  );
+  const mapAction = useMemo(() => {
+    try {
+      return mapActionSnapshot ? readCopilotMapAction(JSON.parse(mapActionSnapshot)) : null;
+    } catch {
+      return null;
+    }
+  }, [mapActionSnapshot]);
+  const [highlighted, setHighlighted] = useState(0);
   const [layerError, setLayerError] = useState(false);
   const [retry, setRetry] = useState(0);
   const layerRef = useRef<GeoJSONLayer | null>(null);
@@ -70,6 +89,82 @@ export function MapWorkspace() {
   const [visible, setVisible] = useState(true);
   const [opacity, setOpacity] = useState(1);
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+  useEffect(() => {
+    if (!view || !mapAction) return;
+    let disposed = false;
+    const [west, south, east, north] = mapAction.bounds;
+    void import("@arcgis/core/geometry/Extent.js")
+      .then(({ default: Extent }) => {
+        if (disposed) return;
+        return view.goTo(
+          new Extent({
+            xmin: west - 0.002,
+            ymin: south - 0.002,
+            xmax: east + 0.002,
+            ymax: north + 0.002,
+            spatialReference: { wkid: 4326 },
+          }),
+          { animate: false },
+        );
+      })
+      .catch(() => {
+        if (!disposed) setZoomFailed(true);
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [view, mapAction]);
+
+  useEffect(() => {
+    const map = view?.map;
+    if (!map || !mapAction || !coverage || !visible) return;
+    const requested = new Set(mapAction.rowIds);
+    const matches = featuresRef.current.filter((feature) =>
+      requested.has(feature.properties.row_id),
+    );
+    let disposed = false;
+    let removeLayer: (() => void) | undefined;
+    void Promise.all([
+      import("@arcgis/core/layers/GraphicsLayer.js"),
+      import("@arcgis/core/Graphic.js"),
+    ])
+      .then(([{ default: GraphicsLayer }, { default: Graphic }]) => {
+        if (disposed) return;
+        const layer = new GraphicsLayer({ title: "Copilot highlights" });
+        layer.addMany(
+          matches.map(
+            ({
+              geometry: {
+                coordinates: [longitude, latitude],
+              },
+            }) =>
+              new Graphic({
+                geometry: { type: "point", longitude, latitude, spatialReference: { wkid: 4326 } },
+                symbol: {
+                  type: "simple-marker",
+                  color: "#fde047",
+                  size: 11,
+                  outline: { color: "#111827", width: 2 },
+                },
+              }),
+          ),
+        );
+        map.add(layer);
+        removeLayer = () => {
+          if (!map.destroyed) map.remove(layer);
+          layer.destroy();
+        };
+        setHighlighted(matches.length);
+      })
+      .catch(() => {
+        if (!disposed) setHighlighted(0);
+      });
+    return () => {
+      disposed = true;
+      removeLayer?.();
+    };
+  }, [view, mapAction, coverage, visible]);
 
   useEffect(() => {
     const syncFullScreen = () => setFullScreen(document.fullscreenElement === workspaceRef.current);
@@ -528,6 +623,18 @@ export function MapWorkspace() {
           {config.basemapApiKey ? "Basemap authentication configured" : "Basemap key required"}
         </div>
       </header>
+      {mapAction ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
+          <p role="status">
+            Copilot highlights · {visible && coverage ? highlighted : 0} of{" "}
+            {mapAction.rowIds.length} requested IDs loaded
+            {mapAction.truncated ? " · Result capped" : ""}
+          </p>
+          <button type="button" className="underline" onClick={clearCopilotMapAction}>
+            Clear Copilot highlights
+          </button>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <button
           type="button"

@@ -56,7 +56,10 @@ The reporting-engine task will add file generation, audit and authorized downloa
 The web workspace shares one Copilot conversation across route navigation. Use the floating
 Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,
 warnings and links to supporting register rows returned in the final SSE event. Stop cancels
-the browser request. Follow-up chart and map controls are added separately.
+the browser request. The panel renders governed bar and donut charts with coverage notes and
+accessible values. **Show on map** opens the returned bounds and highlights matching IDs already
+loaded by the scoped map. It reports the loaded count separately from requested IDs. It leaves
+the rest of the map as geographic context.
 
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible

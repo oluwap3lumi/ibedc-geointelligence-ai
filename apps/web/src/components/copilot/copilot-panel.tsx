@@ -2,13 +2,22 @@
 
 import { Bot, Send, Square, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { EChart } from "@/components/charts/echart";
+import {
+  copilotChartOption,
+  readCopilotChart,
+  readCopilotMapAction,
+  storeCopilotMapAction,
+} from "@/lib/copilot-actions";
 import { type CopilotAnswer, readCopilotAnswer } from "@/lib/copilot-stream";
 
 type Turn = { id: number; question: string; answer: CopilotAnswer };
 
 export function CopilotPanel({ embedded }: { embedded: boolean }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -119,6 +128,51 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
               <article key={id} className="space-y-2 text-sm">
                 <p className="ml-4 rounded-xl bg-secondary p-3 whitespace-pre-wrap">{question}</p>
                 <p className="rounded-xl border p-3 whitespace-pre-wrap">{answer.text}</p>
+                {answer.envelopes.map((envelope, index) => {
+                  const chart = readCopilotChart(envelope.ui?.chart_spec);
+                  const mapAction = readCopilotMapAction(envelope.ui?.map_action);
+                  if (!chart && !mapAction) return null;
+                  return (
+                    <div key={index} className="space-y-2 rounded-lg border p-3">
+                      {chart ? (
+                        <figure>
+                          <EChart option={copilotChartOption(chart)} label={chart.series} />
+                          <figcaption className="text-muted-foreground">
+                            {chart.unit} · {chart.note}
+                            {chart.partial ? " Only the returned groups are shown." : ""}
+                          </figcaption>
+                          <details>
+                            <summary>Chart values</summary>
+                            <ul>
+                              {chart.points.map(({ label, value }, pointIndex) => (
+                                <li key={pointIndex}>
+                                  {label} · {value ?? "Unavailable"}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </figure>
+                      ) : null}
+                      {mapAction ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            try {
+                              storeCopilotMapAction(envelope.ui?.map_action);
+                              setOpen(false);
+                              router.push("/map");
+                            } catch {
+                              setError("The map action could not be opened.");
+                            }
+                          }}
+                        >
+                          Show on map
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })}
                 {answer.envelopes.length > 0 ? (
                   <details className="rounded-lg border px-3 py-2">
                     <summary>How was this calculated?</summary>

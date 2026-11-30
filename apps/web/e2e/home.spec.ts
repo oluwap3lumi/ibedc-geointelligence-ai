@@ -3,6 +3,30 @@ import AxeBuilder from "@axe-core/playwright";
 import { V1_MAP_EXTENT } from "../src/lib/map-config";
 
 test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.route("**/api/v1/map/assets.geojson?**", (route) =>
+    route.fulfill({
+      json: {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            id: 12,
+            geometry: { type: "Point", coordinates: [4, 7] },
+            properties: { row_id: 12, status: "active" },
+          },
+        ],
+        metadata: {
+          total_matches: 1,
+          mappable_matches: 1,
+          excluded_invalid_coordinates: 0,
+          viewport_matches: 1,
+          returned_features: 1,
+          truncated: false,
+        },
+      },
+    }),
+  );
   await page.route("**/api/v1/copilot/chat", (route) => {
     expect(route.request().postDataJSON()).toEqual({ message: "Count DSS" });
     const answer = {
@@ -18,6 +42,22 @@ test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
             record_ids: [12],
           },
           warnings: [],
+          ui: {
+            chart_spec: {
+              type: "bar",
+              series_label: "DSS records",
+              unit: "records",
+              partial: false,
+              points: [{ label: "OYO", value: 7 }],
+              coverage_note: "Synthetic chart coverage.",
+            },
+            map_action: {
+              type: "highlight_dss",
+              row_ids: [12],
+              bounds: [4, 7, 4, 7],
+              truncated: false,
+            },
+          },
         },
       ],
       suggested_followups: [],
@@ -33,6 +73,8 @@ test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
   await panel.getByLabel("Your question").fill("Count DSS");
   await panel.getByRole("button", { name: "Send" }).click();
   await expect(panel.getByRole("log")).toContainText("7 DSS records matched.");
+  await expect(panel.getByRole("img", { name: "DSS records" })).toBeVisible();
+  await expect(panel.getByText(/Synthetic chart coverage/)).toBeVisible();
   await panel.getByText("How was this calculated?").click();
   await expect(panel.getByText("7 of 7 matched records counted.")).toBeVisible();
   await expect(panel.getByRole("link", { name: "Record 12" })).toHaveAttribute(
@@ -42,6 +84,13 @@ test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
   await page.getByRole("link", { name: "AI Copilot" }).click();
   await expect(page.getByRole("heading", { name: "AI Data Copilot" })).toBeVisible();
   await expect(panel.getByRole("log")).toContainText("7 DSS records matched.");
+  await panel.getByRole("button", { name: "Show on map" }).click();
+  await expect(page).toHaveURL(/\/map$/, { timeout: 180_000 });
+  await expect(page.getByText("Copilot highlights · 1 of 1 requested IDs loaded")).toBeVisible({
+    timeout: 90_000,
+  });
+  await page.getByRole("button", { name: "Clear Copilot highlights" }).click();
+  await expect(page.getByText(/requested IDs loaded/)).toHaveCount(0);
 });
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
