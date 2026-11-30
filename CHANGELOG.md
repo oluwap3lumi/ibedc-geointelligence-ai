@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Typed Copilot query builder with V1 state scope, bounded outputs, parameter binding, and
+  a separate read-only role and statement timeout.
+
 - Opt-in Copilot development SSE with a Responses client, bounded browser conversations and
   offline fake-provider tests.
 

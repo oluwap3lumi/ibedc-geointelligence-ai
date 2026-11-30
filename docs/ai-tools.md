@@ -10,6 +10,16 @@ HTTP-only browser cookie and retains up to 100 sessions and 12 messages per sess
 access requires authenticated identity and remains disabled. The tool list below is reserved
 for later Phase 4 tasks.
 
+The query builder accepts canonical filters, equality or membership, count and provisional
+recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
+counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.
+
+After migrations, a DBA can run `scripts/provision_copilot_reader.sql` against the intended
+database and grant the resulting group role to a dedicated, non-privileged login. Store the
+login DSN in `COPILOT_DATABASE_URL`. The runner never falls back to the main database login.
+It checks effective privileges and starts a read-only transaction with a statement timeout
+from `COPILOT_QUERY_TIMEOUT_MS`, which defaults to 3,000 ms. Tool dispatch is a later task.
+
 V1 will expose exactly these six governed tools:
 
 1. `asset_query`

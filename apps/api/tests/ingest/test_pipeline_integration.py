@@ -7,8 +7,11 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook
 from sqlalchemy import create_engine, func, select
+from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.orm import Session
 
+from app.ai.query_builder import Predicate, QuerySpec, ReadOnlyQueryRunner
+from app.core.config import Settings
 from app.db.models import AssetDss, StagingDssRaw
 from app.ingest.pipeline import ingest_workbook
 from app.services.assets import AssetFilters, MapBounds, map_assets, measure_distance, nearby_assets
@@ -73,7 +76,36 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
         )
         distance = measure_distance(session, (4, 7), (4, 8))
         assert distance.distance_metres == pytest.approx(110_600, abs=100)
-    engine.dispose()
+    with engine.begin() as connection:
+        provision = REPOSITORY_ROOT / "scripts" / "provision_copilot_reader.sql"
+        connection.exec_driver_sql(provision.read_text(encoding="utf-8"))
+    spec = QuerySpec(
+        filters=[Predicate(field="state", operator="eq", values=["OYO"])], aggregate="count"
+    )
+    settings = Settings(app_env="test")
+    with pytest.raises(PermissionError):
+        ReadOnlyQueryRunner(engine, settings).execute(spec)
+
+    reader_engine = create_engine(database_url)
+
+    @sqlalchemy_event.listens_for(reader_engine, "connect")
+    def use_fixture_reader(dbapi_connection: object, _record: object) -> None:
+        # The fixture's admin connection assumes the restricted identity before any query.
+        from psycopg import Connection
+
+        assert isinstance(dbapi_connection, Connection)
+        dbapi_connection.execute("SET SESSION AUTHORIZATION ibedc_copilot_reader")
+        dbapi_connection.commit()
+
+    try:
+        runner = ReadOnlyQueryRunner(reader_engine, settings)
+        assert runner.execute(spec) == [
+            {"value": expected_total, "used": expected_total, "eligible": expected_total}
+        ]
+        assert len(runner.execute(QuerySpec(limit=1))) == 1
+    finally:
+        reader_engine.dispose()
+        engine.dispose()
 
     assert first.reused is False
     assert second.reused is True
