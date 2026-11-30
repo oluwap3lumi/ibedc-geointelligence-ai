@@ -12,10 +12,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
 from app.ai.envelopes import FinalMessage
-from app.ai.llm import LLMClient, Message
+from app.ai.llm import FunctionTool, LLMClient, Message
 from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS, POLICY
 from app.ai.query_builder import OriginUnavailable, ScopeError
 from app.ai.tools.asset_query import ASSET_QUERY, AssetQueryRunner, run_asset_query
+from app.ai.tools.chart_generator import CHART_GENERATOR, run_chart_generator
 from app.ai.tools.data_quality_inspector import (
     DATA_QUALITY_INSPECTOR,
     QualityRunner,
@@ -54,7 +55,9 @@ async def complete_turn(
     if runner is None:
         reply = await client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
         return FinalMessage(text=FALLBACK if reply.calls else reply.text.strip()[:4000] or FALLBACK)
-    tools = (ASSET_QUERY, GIS_MAP_FILTER) if map_runner is not None else (ASSET_QUERY,)
+    tools: tuple[FunctionTool, ...] = (ASSET_QUERY, CHART_GENERATOR)
+    if map_runner is not None:
+        tools = (*tools, GIS_MAP_FILTER)
     if proximity_runner is not None:
         tools = (*tools, SPATIAL_PROXIMITY)
     if quality_runner is not None:
@@ -63,9 +66,14 @@ async def complete_turn(
     if len(reply.calls) != 1:
         return FinalMessage(text=FALLBACK)
     call = reply.calls[0]
+    source = None
     try:
         if call.name == ASSET_QUERY.name:
             envelope = await asyncio.to_thread(run_asset_query, call.arguments, runner, states)
+        elif call.name == CHART_GENERATOR.name:
+            source, envelope = await asyncio.to_thread(
+                run_chart_generator, call.arguments, runner, states
+            )
         elif call.name == GIS_MAP_FILTER.name and map_runner is not None:
             envelope = await asyncio.to_thread(
                 run_gis_map_filter, call.arguments, map_runner, states
@@ -89,7 +97,7 @@ async def complete_turn(
     return FinalMessage(
         text=f"{envelope.summary} {envelope.evidence.query_spec}. "
         f"{envelope.evidence.coverage.note}",
-        envelopes=[envelope],
+        envelopes=[source, envelope] if source is not None else [envelope],
     )
 
 

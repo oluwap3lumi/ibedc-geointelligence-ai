@@ -43,6 +43,11 @@ by rule, the distinct affected DSS count, and up to 50 supporting register IDs. 
 the filtered population checked against the stored flags. It does not imply that a fresh
 survey or revalidation occurred. Rerun reader provisioning to grant the join and rule columns.
 
+`chart_generator` requests a grouped `asset_query` in the same turn and derives its points
+from that envelope. It supports bar charts and complete count donuts. Bar charts disclose
+truncated groups and preserve missing rating sums as null. A turn returns both the source and
+chart envelope. Labels and values come from the query, and recorded rating units stay unconfirmed.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

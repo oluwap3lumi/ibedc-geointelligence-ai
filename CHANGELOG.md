@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Copilot chart specifications derived from verified grouped query results.
+
 - Governed data-quality inspection with named checks, issue counts and capped supporting IDs.
 
 - Governed PostGIS proximity searches with WGS84 and DSS origins, radius and nearest results.
