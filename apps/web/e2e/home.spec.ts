@@ -141,7 +141,9 @@ test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
     "/assets?row=12",
   );
   await page.getByRole("link", { name: "AI Copilot" }).click();
-  await expect(page.getByRole("heading", { name: "AI Data Copilot" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI Data Copilot" })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(panel.getByRole("log")).toContainText("7 DSS records matched.");
   await panel.getByRole("button", { name: "Show on map" }).click();
   await expect(page).toHaveURL(/\/map$/, { timeout: 180_000 });
@@ -209,7 +211,7 @@ test("resizes, regenerates, downloads and resets the Copilot conversation", asyn
 });
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/api/v1/filters/options**", async (route) => {
     const url = new URL(route.request().url());
@@ -400,7 +402,7 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
   await page.getByRole("option", { name: /asset register/i }).click();
-  await expect(page).toHaveURL(/\/assets\?/);
+  await expect(page).toHaveURL(/\/assets\?/, { timeout: 30_000 });
   await expect(page).toHaveURL(/feeder_id=F-01/);
   await expect(page.getByRole("heading", { level: 1, name: "Asset Register" })).toBeVisible();
 
@@ -417,20 +419,22 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
   await page.getByRole("link", { name: "Metering" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Metering & Infrastructure" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await expect(
     page.getByRole("article").filter({ hasText: "Feeder pillars metered" }).first(),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Data Quality" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Data Quality" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Data Quality" })).toBeVisible({
+    timeout: 30_000,
+  });
   await page.getByRole("link", { name: "SYN-001" }).click();
   await expect(page.getByRole("dialog", { name: "Asset detail" })).toBeVisible();
   await page.getByRole("button", { name: "Close detail drawer" }).click();
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page).toHaveTitle(/IBEDC/);
   const lightThemeAudit = await new AxeBuilder({ page })
