@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in Copilot development SSE with a Responses client, bounded browser conversations and
+  offline fake-provider tests.
+
 ## [0.3.0] - 2026-11-30
 
 ### Changed

@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.ai.copilot import create_chat_router
+from app.ai.llm import LLMClient, OpenAIResponsesClient
 from app.api.v1.router import router as api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
@@ -18,7 +20,7 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None = None) -> FastAPI:
     """Build the API from validated settings for runtime and tests."""
 
     resolved_settings = settings or get_settings()
@@ -34,10 +36,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "OPTIONS"],
+        allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
     application.include_router(api_v1_router)
+    application.state.copilot_origins = frozenset(resolved_settings.cors_origins)
+    if resolved_settings.app_env == "production":
+        llm_client = None
+    elif (
+        llm_client is None
+        and resolved_settings.app_env == "development"
+        and resolved_settings.copilot_enabled
+        and resolved_settings.openai_api_key
+        and resolved_settings.openai_model
+    ):
+        llm_client = OpenAIResponsesClient(
+            resolved_settings.openai_api_key.get_secret_value(),
+            resolved_settings.openai_model,
+            resolved_settings.copilot_timeout_seconds,
+            resolved_settings.openai_temperature,
+        )
+    application.include_router(
+        create_chat_router(llm_client, resolved_settings.copilot_timeout_seconds)
+    )
 
     @application.get("/health", response_model=HealthResponse, tags=["system"])
     async def health() -> HealthResponse:

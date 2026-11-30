@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     v1_states: tuple[str, ...] = ("OYO", "OGUN", "KWARA")
     data_snapshot_date: str = "2026-10-30"
+    copilot_enabled: bool = False
+    openai_api_key: SecretStr | None = None
+    openai_model: str | None = None
+    openai_temperature: float | None = Field(default=None, ge=0, le=2)
+    copilot_timeout_seconds: float = Field(default=30, gt=0, le=120)
 
     model_config = SettingsConfigDict(
         env_file=".env",

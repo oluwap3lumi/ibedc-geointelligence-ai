@@ -433,6 +433,20 @@
         "title": "AssetSummary",
         "type": "object"
       },
+      "ChatInput": {
+        "description": "Validated message for the current browser conversation.",
+        "properties": {
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": ["message"],
+        "title": "ChatInput",
+        "type": "object"
+      },
       "ComparisonRow": {
         "description": "Documented record counts for one comparison dimension value.",
         "properties": {
@@ -1874,6 +1888,39 @@
         },
         "summary": "Read Asset",
         "tags": ["assets"]
+      }
+    },
+    "/api/v1/copilot/chat": {
+      "post": {
+        "description": "Stream a completed answer or a sanitized failure.",
+        "operationId": "chat_api_v1_copilot_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat",
+        "tags": ["copilot"]
       }
     },
     "/api/v1/dashboard/breakdowns": {

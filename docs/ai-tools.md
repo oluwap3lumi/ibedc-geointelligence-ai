@@ -1,6 +1,14 @@
 # AI Data Copilot tools
 
-Status: Contracts reserved for Phase 4; no copilot or tool implementation exists in Phase 0.
+Phase 4 foundation exposes `POST /api/v1/copilot/chat` as an opt-in development SSE endpoint.
+Set `COPILOT_ENABLED=true`, `OPENAI_MODEL`, and `OPENAI_API_KEY` in the API process environment.
+The timeout defaults to 30 seconds. Set `OPENAI_TEMPERATURE` only for models that support it.
+Use synthetic prompts for development. The foundation has no access to the register.
+
+The stream emits `ready` followed by `final` or `error`. The in-memory store uses an opaque
+HTTP-only browser cookie and retains up to 100 sessions and 12 messages per session. Production
+access requires authenticated identity and remains disabled. The tool list below is reserved
+for later Phase 4 tasks.
 
 V1 will expose exactly these six governed tools:
 
