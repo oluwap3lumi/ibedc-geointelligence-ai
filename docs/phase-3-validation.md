@@ -55,3 +55,7 @@ The approved portal destination was configured in the ignored local web environm
 30 November 2026. DNS resolved, but a 20-second HTTPS request from the development workstation
 timed out before receiving an HTTP response. The release tag remains pending a successful
 gateway check from a network that can reach the portal.
+
+The buffered-map production build passed. In local Chromium, its sidebar rendered the approved
+gateway URL with the expected new-tab and referrer attributes. A second direct probe timed out
+before establishing TCP or TLS, so live portal reachability remains unverified.
