@@ -1,20 +1,19 @@
 # AI Data Copilot tools
 
-Phase 4 foundation exposes `POST /api/v1/copilot/chat` as an opt-in development SSE endpoint.
+Phase 4 exposes `POST /api/v1/copilot/chat` as an opt-in development SSE endpoint.
 Set `COPILOT_ENABLED=true`, `OPENAI_MODEL`, and `OPENAI_API_KEY` in the API process environment.
 The timeout defaults to 30 seconds. Set `OPENAI_TEMPERATURE` only for models that support it.
-Use synthetic prompts for development. The foundation has no access to the register.
+Use synthetic prompts and a synthetic register for development verification.
 
 The stream emits `ready` followed by `final` or `error`. The in-memory store uses an opaque
 HTTP-only browser cookie and retains up to 100 sessions and 12 messages per session. Production
-access requires authenticated identity and remains disabled. The tool list below is reserved
-for later Phase 4 tasks.
+access requires authenticated identity and remains disabled.
 
 The final SSE event uses `FinalMessage` with answer text, up to six tool envelopes, and suggested
 follow-ups. Each envelope carries the tool outcome, bounded rows or aggregates, total matches,
 a readable query specification, returned row count, coverage and optional record IDs. Optional
-UI slots carry map, chart, table and export hints. Tool-specific UI shapes will be defined with
-their tools. Prompt V1 requires tool-backed numbers, filters, coverage, explicit V1 state scope,
+UI slots carry map, chart, table and export hints. Prompt V1 requires tool-backed numbers,
+filters, coverage, explicit V1 state scope,
 demo exclusion and clarification when a question is ambiguous.
 
 `asset_query` is available to the development Copilot when a separate reader DSN is configured.
@@ -98,9 +97,9 @@ After migrations, a DBA can run `scripts/provision_copilot_reader.sql` against t
 database and grant the resulting group role to a dedicated, non-privileged login. Store the
 login DSN in `COPILOT_DATABASE_URL`. The runner never falls back to the main database login.
 It checks effective privileges and starts a read-only transaction with a statement timeout
-from `COPILOT_QUERY_TIMEOUT_MS`, which defaults to 3,000 ms. Tool dispatch is a later task.
+from `COPILOT_QUERY_TIMEOUT_MS`, which defaults to 3,000 ms.
 
-V1 will expose exactly these six governed tools:
+V1 exposes exactly these six governed tools:
 
 1. `asset_query`
 2. `gis_map_filter`
@@ -109,10 +108,11 @@ V1 will expose exactly these six governed tools:
 5. `chart_generator`
 6. `report_builder`
 
-All tools will use validated Pydantic inputs, allowlisted parameterized queries, read-only database
-access, capped results, coverage metadata, evidence, and auditable filters. The model will never
-receive raw SQL or database write capability. Detailed schemas, negative cases, and golden prompt
-sequences will be documented during Phase 4 after the approved data layer exists.
+Tool dispatch validates Pydantic inputs and applies scope and result limits. Database access uses
+allowlisted parameterized queries and a read-only role. Responses carry filters, evidence and
+coverage. Chat, report generation and conversation reset share a per-peer request limit of 20
+requests per minute by default (`COPILOT_REQUESTS_PER_MINUTE`). The development limit is local
+to each API process. Excess requests receive HTTP 429 with `Retry-After`.
 
 ## Golden prompts
 
@@ -130,3 +130,11 @@ The offline fixture suite scripts the provider calls and verifies the resulting 
 Negative cases cover an out-of-scope state, loading analysis with insufficient coverage,
 write intent, demo routes, and instruction-like record text. These tests verify server dispatch
 and evidence with a scripted provider. Live model routing remains outside this suite.
+
+## Optional live smoke test
+
+Use a local development API with only synthetic fixtures and a dedicated read-only Copilot
+database login. Enable Copilot, set the configured model and API key in the process environment,
+and ask the Ogun inactive-assets golden prompt. Compare the displayed counts, filters and record
+IDs with the synthetic database. Keep the key in the local environment and omit live calls from
+CI. See the [Phase 4 validation record](phase-4-validation.md) for the offline checks.

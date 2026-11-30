@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
 ### Added
+
+- Per-peer Copilot request limits, tool completion logs, and release checks for result caps
+  and read-only database privileges.
 
 - Six offline Copilot golden prompts reconciled against synthetic PostGIS and KPI checks.
 
