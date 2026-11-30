@@ -13,8 +13,14 @@ import {
   storeCopilotMapAction,
 } from "@/lib/copilot-actions";
 import { type CopilotAnswer, readCopilotAnswer } from "@/lib/copilot-stream";
+import { copilotResultCsv } from "@/lib/copilot-csv";
 
 type Turn = { id: number; question: string; answer: CopilotAnswer };
+const starters = [
+  "Show inactive DSS records in Ogun.",
+  "Chart DSS records by condition in Oyo.",
+  "Check invalid coordinates in Kwara.",
+];
 
 export function CopilotPanel({ embedded }: { embedded: boolean }) {
   const router = useRouter();
@@ -23,6 +29,9 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string>();
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [expanded, setExpanded] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
@@ -44,30 +53,37 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
     launcher.current?.focus();
   }
 
-  async function send(message: string) {
+  async function send(message: string, regenerate = false) {
     const question = message.trim();
-    if (!apiBase || !question || question.length > 2000 || controllerRef.current) return;
+    if (!apiBase || !question || question.length > 2000 || controllerRef.current || resetting)
+      return;
     const controller = new AbortController();
     controllerRef.current = controller;
     setPending(question);
     setError(undefined);
+    setNotice(undefined);
     setDraft("");
     try {
       const response = await fetch(`${apiBase}/copilot/chat`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: JSON.stringify({ message: question }),
+        body: JSON.stringify({ message: question, ...(regenerate ? { regenerate: true } : {}) }),
         signal: controller.signal,
       });
       if (response.status === 503) {
         throw new Error("Copilot is unavailable in this environment.");
       }
+      if (response.status === 409 && regenerate) {
+        throw new Error("This turn can no longer be regenerated. Send it again as a new question.");
+      }
       if (!response.ok || !response.body) throw new Error("The Copilot request failed.");
       const answer = await readCopilotAnswer(response.body);
       if (controller.signal.aborted) return;
       const id = nextId.current++;
-      setTurns((current) => [...current, { id, question, answer }].slice(-20));
+      setTurns((current) =>
+        [...(regenerate ? current.slice(0, -1) : current), { id, question, answer }].slice(-20),
+      );
     } catch (reason) {
       if (controller.signal.aborted) setError("Response stopped.");
       else setError(reason instanceof Error ? reason.message : "The Copilot request failed.");
@@ -77,6 +93,56 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
       setPending(undefined);
     }
   }
+
+  async function reset() {
+    if (!apiBase || controllerRef.current || resetting) return;
+    setResetting(true);
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      const response = await fetch(`${apiBase}/copilot/reset`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Reset failed");
+      setTurns([]);
+      setDraft("");
+      setNotice("Conversation cleared.");
+      editor.current?.focus();
+    } catch {
+      setError("The conversation could not be reset. Try again.");
+    } finally {
+      setResetting(false);
+    }
+  }
+
+  async function copyAnswer(text: string) {
+    setError(undefined);
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice("Answer copied.");
+    } catch {
+      setError("Clipboard is unavailable. Select the answer text to copy it.");
+    }
+  }
+
+  function downloadCsv(csv: string) {
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ibedc-copilot-results.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const lastTurn = turns.at(-1);
+  const shortcuts = lastTurn?.answer.suggested_followups.length
+    ? lastTurn.answer.suggested_followups
+        .filter((prompt) => typeof prompt === "string" && prompt.length <= 2000)
+        .slice(0, 3)
+    : turns.length === 0
+      ? starters
+      : [];
 
   return (
     <>
@@ -98,7 +164,7 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
           className={
             embedded
               ? "mt-6 flex h-[min(75svh,48rem)] min-h-96 flex-col rounded-2xl border bg-card"
-              : "fixed right-3 bottom-19 left-3 z-30 flex h-[min(70svh,40rem)] flex-col rounded-2xl border bg-popover shadow-2xl sm:right-5 sm:left-auto sm:w-[28rem]"
+              : `fixed right-3 bottom-19 left-3 z-30 flex flex-col rounded-2xl border bg-popover shadow-2xl sm:right-5 sm:left-auto ${expanded ? "h-[min(78svh,52rem)] sm:w-[min(42rem,90vw)]" : "h-[min(70svh,40rem)] sm:w-[28rem]"}`
           }
           onKeyDown={(event) => {
             if (event.key === "Escape" && !embedded) close();
@@ -108,11 +174,31 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
             <h2 id="copilot-panel-title" className="text-xl font-semibold">
               Copilot chat
             </h2>
-            {!embedded ? (
-              <Button variant="ghost" size="icon" aria-label="Close Copilot" onClick={close}>
-                <X aria-hidden="true" />
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={!apiBase || Boolean(pending) || resetting}
+                onClick={() => void reset()}
+              >
+                Reset chat
               </Button>
-            ) : null}
+              {!embedded ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-pressed={expanded}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {expanded ? "Compact panel" : "Expand panel"}
+                  </Button>
+                  <Button variant="ghost" size="icon" aria-label="Close Copilot" onClick={close}>
+                    <X aria-hidden="true" />
+                  </Button>
+                </>
+              ) : null}
+            </div>
           </header>
           <div
             className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4"
@@ -128,6 +214,25 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
               <article key={id} className="space-y-2 text-sm">
                 <p className="ml-4 rounded-xl bg-secondary p-3 whitespace-pre-wrap">{question}</p>
                 <p className="rounded-xl border p-3 whitespace-pre-wrap">{answer.text}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => void copyAnswer(answer.text)}
+                  >
+                    Copy answer
+                  </Button>
+                  {id === lastTurn?.id ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={Boolean(pending) || resetting}
+                      onClick={() => void send(question, true)}
+                    >
+                      Regenerate
+                    </Button>
+                  ) : null}
+                </div>
                 {answer.envelopes.map((envelope, index) => {
                   const chart = readCopilotChart(envelope.ui?.chart_spec);
                   const mapAction = readCopilotMapAction(envelope.ui?.map_action);
@@ -176,36 +281,51 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
                 {answer.envelopes.length > 0 ? (
                   <details className="rounded-lg border px-3 py-2">
                     <summary>How was this calculated?</summary>
-                    {answer.envelopes.map((envelope, index) => (
-                      <div
-                        key={`${envelope.tool}-${index}`}
-                        className="mt-2 space-y-1 border-t pt-2"
-                      >
-                        <p className="font-medium">{envelope.summary}</p>
-                        <p>{envelope.evidence.query_spec}</p>
-                        <p>{envelope.evidence.coverage.note}</p>
-                        <p>
-                          {envelope.evidence.row_count.toLocaleString("en-NG")} supporting rows
-                          returned
-                        </p>
-                        <ul className="flex flex-wrap gap-2" aria-label="Supporting records">
-                          {envelope.evidence.record_ids?.map((id) => (
-                            <li key={id}>
-                              {typeof id === "number" ? (
-                                <Link className="text-primary underline" href={`/assets?row=${id}`}>
-                                  Record {id}
-                                </Link>
-                              ) : (
-                                id
-                              )}
-                            </li>
+                    {answer.envelopes.map((envelope, index) => {
+                      const csv = copilotResultCsv(envelope);
+                      return (
+                        <div
+                          key={`${envelope.tool}-${index}`}
+                          className="mt-2 space-y-1 border-t pt-2"
+                        >
+                          <p className="font-medium">{envelope.summary}</p>
+                          <p>{envelope.evidence.query_spec}</p>
+                          <p>{envelope.evidence.coverage.note}</p>
+                          <p>
+                            {envelope.evidence.row_count.toLocaleString("en-NG")} supporting rows
+                            returned
+                          </p>
+                          <ul className="flex flex-wrap gap-2" aria-label="Supporting records">
+                            {envelope.evidence.record_ids?.map((id) => (
+                              <li key={id}>
+                                {typeof id === "number" ? (
+                                  <Link
+                                    className="text-primary underline"
+                                    href={`/assets?row=${id}`}
+                                  >
+                                    Record {id}
+                                  </Link>
+                                ) : (
+                                  id
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                          {envelope.warnings.map((warning) => (
+                            <p key={warning}>{warning}</p>
                           ))}
-                        </ul>
-                        {envelope.warnings.map((warning) => (
-                          <p key={warning}>{warning}</p>
-                        ))}
-                      </div>
-                    ))}
+                          {csv ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => downloadCsv(csv)}
+                            >
+                              Download results CSV
+                            </Button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </details>
                 ) : null}
               </article>
@@ -229,6 +349,32 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
               <p role="alert" className="text-sm">
                 {error}
               </p>
+            ) : null}
+            {notice ? (
+              <p role="status" className="text-sm">
+                {notice}
+              </p>
+            ) : null}
+            {shortcuts.length && !pending ? (
+              <div
+                className="flex max-h-20 flex-wrap gap-1 overflow-auto"
+                aria-label="Suggested prompts"
+              >
+                {shortcuts.map((prompt, index) => (
+                  <Button
+                    type="button"
+                    key={index}
+                    variant="outline"
+                    className="h-auto whitespace-normal text-left"
+                    onClick={() => {
+                      setDraft(prompt);
+                      editor.current?.focus();
+                    }}
+                  >
+                    {prompt}
+                  </Button>
+                ))}
+              </div>
             ) : null}
             {!apiBase ? (
               <p className="text-sm text-muted-foreground">Copilot API is not configured.</p>
@@ -255,7 +401,7 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
                   <Square aria-hidden="true" /> Stop
                 </Button>
               ) : (
-                <Button type="submit" disabled={!apiBase || !draft.trim()}>
+                <Button type="submit" disabled={!apiBase || !draft.trim() || resetting}>
                   <Send aria-hidden="true" /> Send
                 </Button>
               )}

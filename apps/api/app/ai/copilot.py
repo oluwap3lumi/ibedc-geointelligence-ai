@@ -8,7 +8,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
 from app.ai.envelopes import FinalMessage
@@ -34,6 +34,7 @@ class ChatInput(BaseModel):
     """Validated message for the current browser conversation."""
 
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    regenerate: bool = False
 
 
 def event(name: str, payload: dict[str, object]) -> str:
@@ -125,6 +126,30 @@ def create_chat_router(
     histories: OrderedDict[str, list[Message]] = OrderedDict()
     active: set[str] = set()
 
+    def check_origin(request: Request) -> None:
+        origin = request.headers.get("origin")
+        if origin and origin not in request.app.state.copilot_origins:
+            raise HTTPException(403, "Origin is not allowed")
+
+    @router.post("/reset", status_code=204, tags=["copilot"])
+    async def reset(request: Request) -> Response:
+        """Clear only the requesting browser's conversation."""
+
+        check_origin(request)
+        session_id = request.cookies.get(COOKIE, "")
+        if session_id in active:
+            raise HTTPException(409, "A conversation turn is already running")
+        histories.pop(session_id, None)
+        response = Response(status_code=204, headers={"Cache-Control": "no-store"})
+        response.delete_cookie(
+            COOKIE,
+            path="/api/v1/copilot",
+            httponly=True,
+            secure=request.url.scheme == "https",
+            samesite="strict",
+        )
+        return response
+
     @router.post("/chat", response_class=StreamingResponse, tags=["copilot"])
     async def chat(body: ChatInput, request: Request) -> StreamingResponse:
         """Stream a completed answer or a sanitized failure."""
@@ -133,16 +158,23 @@ def create_chat_router(
             raise HTTPException(503, "Copilot development endpoint is disabled")
         if len(active) >= 8:
             raise HTTPException(429, "Copilot is busy")
-        origin = request.headers.get("origin")
-        if origin and origin not in request.app.state.copilot_origins:
-            raise HTTPException(403, "Origin is not allowed")
+        check_origin(request)
         session_id = request.cookies.get(COOKIE, "")
         if session_id in active:
             raise HTTPException(409, "A conversation turn is already running")
         if session_id not in histories:
             session_id = secrets.token_urlsafe(32)
+        history = histories.get(session_id, [])
+        if body.regenerate:
+            if (
+                len(history) < 2
+                or history[-2].role != "user"
+                or history[-2].content != body.message
+            ):
+                raise HTTPException(409, "No matching last turn to regenerate")
+            history = history[:-2]
         messages = [
-            *histories.get(session_id, []),
+            *history,
             Message(role="user", content=body.message),
         ]
         active.add(session_id)

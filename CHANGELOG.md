@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Copilot conversation reset and regeneration, prompt shortcuts, panel sizing and result export.
+
 - Copilot chart rendering and a map action for highlighting loaded DSS records.
 
 - Shared Copilot chat panel with SSE responses, stop controls and a supporting-evidence drawer.

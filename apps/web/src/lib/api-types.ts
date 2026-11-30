@@ -104,6 +104,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/copilot/reset": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reset
+     * @description Clear only the requesting browser's conversation.
+     */
+    post: operations["reset_api_v1_copilot_reset_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/dashboard/breakdowns": {
     parameters: {
       query?: never;
@@ -440,6 +460,11 @@ export interface components {
     ChatInput: {
       /** Message */
       message: string;
+      /**
+       * Regenerate
+       * @default false
+       */
+      regenerate: boolean;
     };
     /**
      * ComparisonRow
@@ -1011,6 +1036,24 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  reset_api_v1_copilot_reset_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

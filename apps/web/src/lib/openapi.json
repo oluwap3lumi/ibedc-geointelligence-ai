@@ -441,6 +441,11 @@
             "minLength": 1,
             "title": "Message",
             "type": "string"
+          },
+          "regenerate": {
+            "default": false,
+            "title": "Regenerate",
+            "type": "boolean"
           }
         },
         "required": ["message"],
@@ -1920,6 +1925,19 @@
           }
         },
         "summary": "Chat",
+        "tags": ["copilot"]
+      }
+    },
+    "/api/v1/copilot/reset": {
+      "post": {
+        "description": "Clear only the requesting browser's conversation.",
+        "operationId": "reset_api_v1_copilot_reset_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reset",
         "tags": ["copilot"]
       }
     },

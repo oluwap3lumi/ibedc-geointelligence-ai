@@ -61,6 +61,12 @@ accessible values. **Show on map** opens the returned bounds and highlights matc
 loaded by the scoped map. It reports the loaded count separately from requested IDs. It leaves
 the rest of the map as geographic context.
 
+The floating panel has compact and expanded sizes. Reset clears the browser's server-side
+conversation. Regenerate replaces the last matching turn and preserves it if retry fails.
+Suggested prompts populate the composer. Users can copy an answer or download the bounded
+rows and aggregates already returned to the browser as CSV. The CSV includes the query and
+coverage note, and formula-like text is escaped.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

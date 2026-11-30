@@ -8,6 +8,7 @@ export type CopilotEnvelope = {
     record_ids?: (string | number)[] | null;
   };
   warnings: string[];
+  data?: { rows?: unknown; aggregates?: unknown };
   ui?: { chart_spec?: unknown; map_action?: unknown } | null;
 };
 

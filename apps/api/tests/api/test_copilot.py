@@ -59,6 +59,23 @@ def test_chat_rejects_blank_messages_and_unapproved_origins() -> None:
     assert not fake.requests
 
 
+def test_regeneration_replaces_last_turn_and_reset_clears_history() -> None:
+    fake = FakeLLMClient([ModelReply(text="Answer", calls=[])] * 4)
+    client = TestClient(create_app(Settings(app_env="test"), llm_client=fake))
+    assert client.post(CHAT, json={"message": "First"}).status_code == 200
+    assert client.post(CHAT, json={"message": "First", "regenerate": True}).status_code == 200
+    assert client.post(CHAT, json={"message": "Other", "regenerate": True}).status_code == 409
+    assert client.post(CHAT, json={"message": "Second"}).status_code == 200
+    assert client.post("/api/v1/copilot/reset").status_code == 204
+    assert client.post(CHAT, json={"message": "Fresh"}).status_code == 200
+    assert [[item.content for item in messages] for messages in fake.requests] == [
+        ["First"],
+        ["First"],
+        ["First", "Answer", "Second"],
+        ["Fresh"],
+    ]
+
+
 def test_chat_does_not_dispatch_unregistered_calls() -> None:
     fake = FakeLLMClient(
         [

@@ -93,6 +93,62 @@ test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
   await expect(page.getByText(/requested IDs loaded/)).toHaveCount(0);
 });
 
+test("resizes, regenerates, downloads and resets the Copilot conversation", async ({ page }) => {
+  test.setTimeout(90_000);
+  const calls: unknown[] = [];
+  await page.route("**/api/v1/copilot/reset", (route) => route.fulfill({ status: 204 }));
+  await page.route("**/api/v1/copilot/chat", (route) => {
+    calls.push(route.request().postDataJSON());
+    const answer = {
+      text: calls.length === 1 ? "Original answer" : "Replacement answer",
+      suggested_followups: ["Inspect coordinates next."],
+      envelopes: [
+        {
+          tool: "asset_query",
+          summary: "Synthetic result",
+          warnings: [],
+          data: { rows: [{ row_id: 7 }] },
+          evidence: {
+            query_spec: "Oyo",
+            row_count: 1,
+            coverage: { used: 1, total: 1, note: "Complete" },
+          },
+        },
+      ],
+    };
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: final\ndata: ${JSON.stringify(answer)}\n\n`,
+    });
+  });
+  await page.goto("/reports");
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Copilot chat" });
+  await panel.getByRole("button", { name: "Expand panel" }).click();
+  await expect(panel.getByRole("button", { name: "Compact panel" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await panel.getByRole("button", { name: "Show inactive DSS records in Ogun." }).click();
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByText("Original answer", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Regenerate" }).click();
+  await expect(panel.getByText("Replacement answer", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Original answer", { exact: true })).toHaveCount(0);
+  expect(calls[1]).toMatchObject({ regenerate: true });
+  await panel.getByRole("button", { name: "Inspect coordinates next." }).click();
+  await expect(panel.getByLabel("Your question")).toHaveValue("Inspect coordinates next.");
+  await panel.getByText("How was this calculated?").click();
+  const [csv] = await Promise.all([
+    page.waitForEvent("download"),
+    panel.getByRole("button", { name: "Download results CSV" }).click(),
+  ]);
+  expect(csv.suggestedFilename()).toBe("ibedc-copilot-results.csv");
+  await panel.getByRole("button", { name: "Reset chat" }).click();
+  await expect(panel.getByText("Conversation cleared.")).toBeVisible();
+  await expect(panel.getByText("Replacement answer", { exact: true })).toHaveCount(0);
+});
+
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
