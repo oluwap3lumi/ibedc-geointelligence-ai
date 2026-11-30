@@ -17,6 +17,12 @@ UI slots carry map, chart, table and export hints. Tool-specific UI shapes will 
 their tools. Prompt V1 requires tool-backed numbers, filters, coverage, explicit V1 state scope,
 demo exclusion and clarification when a question is ambiguous.
 
+`asset_query` is available to the development Copilot when a separate reader DSN is configured.
+The model can propose one call per turn. The API validates its arguments, executes the scoped
+query, and renders the answer directly from the result and evidence. Database rows and the
+rendered answer are kept out of provider context. Unsupported calls, invalid arguments and
+provider replies without a call yield the evidence-unavailable response in this slice.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

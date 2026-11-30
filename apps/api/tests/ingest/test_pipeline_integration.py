@@ -11,6 +11,7 @@ from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.orm import Session
 
 from app.ai.query_builder import Predicate, QuerySpec, ReadOnlyQueryRunner
+from app.ai.tools.asset_query import run_asset_query
 from app.core.config import Settings
 from app.db.models import AssetDss, StagingDssRaw
 from app.ingest.pipeline import ingest_workbook
@@ -103,6 +104,13 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
             {"value": expected_total, "used": expected_total, "eligible": expected_total}
         ]
         assert len(runner.execute(QuerySpec(limit=1))) == 1
+        grouped = run_asset_query(
+            '{"aggregate":"sum_recorded_rating","group_by":"state","limit":1}', runner, scope
+        )
+        assert grouped.data.total_matches > 1
+        assert grouped.evidence.row_count == 1
+        assert grouped.evidence.coverage.used <= grouped.evidence.coverage.total
+        assert "Group output was capped." in grouped.warnings
     finally:
         reader_engine.dispose()
         engine.dispose()

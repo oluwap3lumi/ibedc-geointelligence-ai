@@ -31,10 +31,22 @@ class ModelReply(BaseModel):
     calls: list[FunctionCall]
 
 
+class FunctionTool(BaseModel):
+    """Flat Responses tool declaration with server-side argument validation."""
+
+    type: Literal["function"] = "function"
+    name: str
+    description: str
+    parameters: dict[str, Any]
+    strict: bool = False
+
+
 class LLMClient(Protocol):
     """Generate a turn through a configured provider."""
 
-    async def respond(self, messages: list[Message], *, instructions: str) -> ModelReply:
+    async def respond(
+        self, messages: list[Message], *, instructions: str, tools: tuple[FunctionTool, ...] = ()
+    ) -> ModelReply:
         """Return a completed provider response."""
         ...
 
@@ -50,7 +62,9 @@ class OpenAIResponsesClient:
         self.timeout = timeout
         self.temperature = temperature
 
-    async def respond(self, messages: list[Message], *, instructions: str) -> ModelReply:
+    async def respond(
+        self, messages: list[Message], *, instructions: str, tools: tuple[FunctionTool, ...] = ()
+    ) -> ModelReply:
         """Extract output text and function calls from completed output items."""
 
         payload: dict[str, Any] = {
@@ -62,6 +76,9 @@ class OpenAIResponsesClient:
         }
         if self.temperature is not None:
             payload["temperature"] = self.temperature
+        if tools:
+            payload["tools"] = [tool.model_dump() for tool in tools]
+            payload["parallel_tool_calls"] = False
         async with AsyncClient(timeout=self.timeout) as client:
             response = await client.post(
                 "https://api.openai.com/v1/responses",
@@ -91,7 +108,9 @@ class FakeLLMClient:
         self.replies = deque(replies)
         self.requests: list[list[Message]] = []
 
-    async def respond(self, messages: list[Message], *, instructions: str) -> ModelReply:
+    async def respond(
+        self, messages: list[Message], *, instructions: str, tools: tuple[FunctionTool, ...] = ()
+    ) -> ModelReply:
         """Return the next scripted reply."""
 
         self.requests.append(list(messages))

@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from app.ai.copilot import create_chat_router
 from app.ai.llm import LLMClient, OpenAIResponsesClient
+from app.ai.query_builder import ReadOnlyQueryRunner
+from app.ai.tools.asset_query import AssetQueryRunner
 from app.api.v1.router import router as api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
@@ -20,7 +22,12 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    llm_client: LLMClient | None = None,
+    asset_runner: AssetQueryRunner | None = None,
+) -> FastAPI:
     """Build the API from validated settings for runtime and tests."""
 
     resolved_settings = settings or get_settings()
@@ -56,8 +63,15 @@ def create_app(settings: Settings | None = None, *, llm_client: LLMClient | None
             resolved_settings.copilot_timeout_seconds,
             resolved_settings.openai_temperature,
         )
+    if llm_client is not None and asset_runner is None and resolved_settings.copilot_database_url:
+        asset_runner = ReadOnlyQueryRunner.from_settings(resolved_settings)
     application.include_router(
-        create_chat_router(llm_client, resolved_settings.copilot_timeout_seconds)
+        create_chat_router(
+            llm_client,
+            resolved_settings.copilot_timeout_seconds,
+            asset_runner,
+            resolved_settings.v1_states,
+        )
     )
 
     @application.get("/health", response_model=HealthResponse, tags=["system"])

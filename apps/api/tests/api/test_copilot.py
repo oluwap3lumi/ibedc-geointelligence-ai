@@ -5,7 +5,8 @@ import asyncio
 from fastapi.testclient import TestClient
 
 from app.ai.envelopes import FinalMessage
-from app.ai.llm import FakeLLMClient, FunctionCall, Message, ModelReply
+from app.ai.llm import FakeLLMClient, FunctionCall, FunctionTool, Message, ModelReply
+from app.ai.query_builder import QuerySpec
 from app.core.config import Settings
 from app.main import create_app
 
@@ -72,7 +73,13 @@ def test_timeout_cancels_provider_task() -> None:
     class WaitingProvider:
         cancelled = False
 
-        async def respond(self, messages: list[Message], *, instructions: str) -> ModelReply:
+        async def respond(
+            self,
+            messages: list[Message],
+            *,
+            instructions: str,
+            tools: tuple[FunctionTool, ...] = (),
+        ) -> ModelReply:
             try:
                 await asyncio.sleep(10)
             finally:
@@ -86,3 +93,41 @@ def test_timeout_cancels_provider_task() -> None:
     )
     assert "event: error" in response.text and "Copilot timed out" in response.text
     assert provider.cancelled
+
+
+def test_asset_query_sse_uses_only_validated_tool_results() -> None:
+    class Runner:
+        calls = 0
+
+        def execute(self, spec: QuerySpec) -> list[dict[str, int]]:
+            self.calls += 1
+            assert spec.aggregate == "count"
+            return [{"value": 73, "used": 73, "eligible": 73}]
+
+    valid = FunctionCall(
+        type="function_call",
+        name="asset_query",
+        call_id="call_1",
+        arguments='{"aggregate":"count"}',
+    )
+    invalid = valid.model_copy(update={"arguments": '{"table":"raw_record"}'})
+    runner = Runner()
+    provider = FakeLLMClient(
+        [
+            ModelReply(text="Unsupported claim 999", calls=[valid]),
+            ModelReply(text="", calls=[invalid]),
+            ModelReply(text="", calls=[valid, valid]),
+        ]
+    )
+    client = TestClient(
+        create_app(Settings(app_env="test"), llm_client=provider, asset_runner=runner)
+    )
+    response = client.post(CHAT, json={"message": "Count DSS"})
+    final = response.text.split("event: final\ndata: ", maxsplit=1)[1].splitlines()[0]
+    answer = FinalMessage.model_validate_json(final)
+    assert answer.envelopes[0].data.total_matches == 73
+    assert "73 DSS" in answer.text and "999" not in answer.text
+    for message in ("Invalid arguments", "Too many tool calls"):
+        assert "couldn't determine" in client.post(CHAT, json={"message": message}).text
+    assert runner.calls == 1
+    assert all("73" not in item.content for item in provider.requests[1])

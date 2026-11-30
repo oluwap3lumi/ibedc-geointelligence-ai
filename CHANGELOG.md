@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Governed `asset_query` dispatch with locally rendered results and filter and coverage evidence.
+
 - Versioned Copilot instructions and typed SSE evidence envelopes with coverage and row caps.
 
 - Typed Copilot query builder with V1 state scope, bounded outputs, parameter binding, and

@@ -13,9 +13,12 @@ from pydantic import BaseModel, StringConstraints
 
 from app.ai.envelopes import FinalMessage
 from app.ai.llm import LLMClient, Message
-from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS
+from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS, POLICY
+from app.ai.query_builder import ScopeError
+from app.ai.tools.asset_query import ASSET_QUERY, AssetQueryRunner, run_asset_query
 
 COOKIE = "ibedc_copilot_session"
+FALLBACK = "I couldn't determine that from the available data."
 
 
 class ChatInput(BaseModel):
@@ -30,7 +33,41 @@ def event(name: str, payload: dict[str, object]) -> str:
     return f"event: {name}\ndata: {json.dumps(payload)}\n\n"
 
 
-def create_chat_router(client: LLMClient | None, timeout: float) -> APIRouter:
+async def complete_turn(
+    client: LLMClient,
+    messages: list[Message],
+    runner: AssetQueryRunner | None,
+    states: tuple[str, ...],
+) -> FinalMessage:
+    """Dispatch at most one validated asset query and render its evidence locally."""
+
+    if runner is None:
+        reply = await client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
+        return FinalMessage(text=FALLBACK if reply.calls else reply.text.strip()[:4000] or FALLBACK)
+    reply = await client.respond(messages, instructions=POLICY, tools=(ASSET_QUERY,))
+    if len(reply.calls) != 1 or reply.calls[0].name != ASSET_QUERY.name:
+        return FinalMessage(text=FALLBACK)
+    try:
+        envelope = await asyncio.to_thread(
+            run_asset_query, reply.calls[0].arguments, runner, states
+        )
+    except ScopeError:
+        return FinalMessage(text=f"The V1 register covers {', '.join(states)}.")
+    except ValueError:
+        return FinalMessage(text=FALLBACK)
+    return FinalMessage(
+        text=f"{envelope.summary} {envelope.evidence.query_spec}. "
+        f"{envelope.evidence.coverage.note}",
+        envelopes=[envelope],
+    )
+
+
+def create_chat_router(
+    client: LLMClient | None,
+    timeout: float,
+    runner: AssetQueryRunner | None = None,
+    states: tuple[str, ...] = (),
+) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
     router = APIRouter(prefix="/api/v1/copilot")
@@ -60,9 +97,7 @@ def create_chat_router(client: LLMClient | None, timeout: float) -> APIRouter:
         active.add(session_id)
 
         async def stream() -> AsyncIterator[str]:
-            task = asyncio.create_task(
-                client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
-            )
+            task = asyncio.create_task(complete_turn(client, messages, runner, states))
             try:
                 yield event("ready", {})
                 async with asyncio.timeout(timeout):
@@ -70,15 +105,18 @@ def create_chat_router(client: LLMClient | None, timeout: float) -> APIRouter:
                         await asyncio.wait({task}, timeout=0.25)
                         if await request.is_disconnected():
                             return
-                    reply = task.result()
-                text = reply.text.strip()[:4000]
-                if reply.calls or not text:
-                    text = "I couldn't determine that from the available data."
-                histories[session_id] = [*messages, Message(role="assistant", content=text)][-12:]
+                    final = task.result()
+                history_text = (
+                    "A scoped register result was displayed." if final.envelopes else final.text
+                )
+                histories[session_id] = [
+                    *messages,
+                    Message(role="assistant", content=history_text),
+                ][-12:]
                 histories.move_to_end(session_id)
                 while len(histories) > 100:
                     histories.popitem(last=False)
-                yield event("final", FinalMessage(text=text).model_dump(mode="json"))
+                yield event("final", final.model_dump(mode="json"))
             except TimeoutError:
                 yield event("error", {"message": "Copilot timed out"})
             except Exception:

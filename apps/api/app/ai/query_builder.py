@@ -33,6 +33,10 @@ DIMENSIONS = {
 }
 
 
+class ScopeError(ValueError):
+    """The requested state is outside the configured V1 scope."""
+
+
 class Predicate(BaseModel):
     """A scalar equality or bounded membership predicate against a canonical field."""
 
@@ -65,7 +69,7 @@ def build_query(spec: QuerySpec, v1_states: tuple[str, ...]) -> Select[Any]:
         if predicate.field == "state":
             values = [value.upper() for value in values]
             if any(value not in v1_states for value in values):
-                raise ValueError("State is outside the configured V1 scope")
+                raise ScopeError("State is outside the configured V1 scope")
         column = DIMENSIONS[predicate.field]
         if predicate.operator == "eq":
             if len(values) != 1:
@@ -76,7 +80,11 @@ def build_query(spec: QuerySpec, v1_states: tuple[str, ...]) -> Select[Any]:
 
     if spec.aggregate is None:
         return (
-            select(AssetDss.id.label("row_id"), *DIMENSIONS.values())
+            select(
+                AssetDss.id.label("row_id"),
+                *DIMENSIONS.values(),
+                func.count().over().label("_total"),
+            )
             .where(*conditions)
             .order_by(AssetDss.id)
             .limit(spec.limit)
@@ -93,7 +101,13 @@ def build_query(spec: QuerySpec, v1_states: tuple[str, ...]) -> Select[Any]:
         return select(*metrics).select_from(AssetDss).where(*conditions).limit(spec.limit)
     group = DIMENSIONS[spec.group_by]
     return (
-        select(group.label("group"), *metrics)
+        select(
+            group.label("group"),
+            *metrics,
+            func.sum(eligible).over().label("_total"),
+            func.sum(used).over().label("_used"),
+            func.count().over().label("_groups"),
+        )
         .where(*conditions)
         .group_by(group)
         .order_by(value.desc().nulls_last(), group.asc().nulls_last())
