@@ -12,6 +12,8 @@ from app.ai.query_builder import (
     ProximityMatches,
     ProximityRow,
     ProximitySpec,
+    QualityMatches,
+    QualitySpec,
     QuerySpec,
 )
 from app.core.config import Settings
@@ -234,3 +236,40 @@ def test_proximity_dispatch_and_unavailable_hub() -> None:
     assert answer.envelopes[0].evidence.coverage.total == 4
     assert "Hub coordinates are unavailable" in client.post(CHAT, json={"message": "Near hub"}).text
     assert runner.calls == 1
+
+
+def test_quality_inspector_dispatch_counts_issues_and_distinct_records() -> None:
+    class Runner:
+        def execute(self, spec: QuerySpec) -> list[dict[str, int]]:
+            raise AssertionError("Unexpected asset query")
+
+        def inspect_quality(self, spec: QualitySpec) -> QualityMatches:
+            assert spec.check == "missing_fields"
+            return QualityMatches(
+                eligible=10, affected=1, rule_counts={"missing_mandatory": 2}, row_ids=[7]
+            )
+
+    fake = FakeLLMClient(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="data_quality_inspector",
+                        call_id="call_1",
+                        arguments='{"check":"missing_fields"}',
+                    )
+                ],
+            )
+        ]
+    )
+    runner = Runner()
+    app = create_app(
+        Settings(app_env="test"), llm_client=fake, asset_runner=runner, quality_runner=runner
+    )
+    response = TestClient(app).post(CHAT, json={"message": "Inspect missing fields"})
+    final = response.text.split("event: final\ndata: ", maxsplit=1)[1].splitlines()[0]
+    message = FinalMessage.model_validate_json(final)
+    assert "2 recorded issues across 1 affected" in message.text
+    assert message.envelopes[0].evidence.record_ids == [7]

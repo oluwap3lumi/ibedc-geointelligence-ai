@@ -16,6 +16,11 @@ from app.ai.llm import LLMClient, Message
 from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS, POLICY
 from app.ai.query_builder import OriginUnavailable, ScopeError
 from app.ai.tools.asset_query import ASSET_QUERY, AssetQueryRunner, run_asset_query
+from app.ai.tools.data_quality_inspector import (
+    DATA_QUALITY_INSPECTOR,
+    QualityRunner,
+    run_data_quality_inspector,
+)
 from app.ai.tools.gis_map_filter import GIS_MAP_FILTER, MapFilterRunner, run_gis_map_filter
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
 
@@ -42,6 +47,7 @@ async def complete_turn(
     states: tuple[str, ...],
     map_runner: MapFilterRunner | None = None,
     proximity_runner: ProximityRunner | None = None,
+    quality_runner: QualityRunner | None = None,
 ) -> FinalMessage:
     """Dispatch at most one validated tool and render its evidence locally."""
 
@@ -51,6 +57,8 @@ async def complete_turn(
     tools = (ASSET_QUERY, GIS_MAP_FILTER) if map_runner is not None else (ASSET_QUERY,)
     if proximity_runner is not None:
         tools = (*tools, SPATIAL_PROXIMITY)
+    if quality_runner is not None:
+        tools = (*tools, DATA_QUALITY_INSPECTOR)
     reply = await client.respond(messages, instructions=POLICY, tools=tools)
     if len(reply.calls) != 1:
         return FinalMessage(text=FALLBACK)
@@ -65,6 +73,10 @@ async def complete_turn(
         elif call.name == SPATIAL_PROXIMITY.name and proximity_runner is not None:
             envelope = await asyncio.to_thread(
                 run_spatial_proximity, call.arguments, proximity_runner, states
+            )
+        elif call.name == DATA_QUALITY_INSPECTOR.name and quality_runner is not None:
+            envelope = await asyncio.to_thread(
+                run_data_quality_inspector, call.arguments, quality_runner, states
             )
         else:
             return FinalMessage(text=FALLBACK)
@@ -88,6 +100,7 @@ def create_chat_router(
     states: tuple[str, ...] = (),
     map_runner: MapFilterRunner | None = None,
     proximity_runner: ProximityRunner | None = None,
+    quality_runner: QualityRunner | None = None,
 ) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
@@ -119,7 +132,9 @@ def create_chat_router(
 
         async def stream() -> AsyncIterator[str]:
             task = asyncio.create_task(
-                complete_turn(client, messages, runner, states, map_runner, proximity_runner)
+                complete_turn(
+                    client, messages, runner, states, map_runner, proximity_runner, quality_runner
+                )
             )
             try:
                 yield event("ready", {})

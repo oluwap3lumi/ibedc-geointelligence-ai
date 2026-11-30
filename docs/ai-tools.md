@@ -37,6 +37,12 @@ Coverage counts all filtered targets before the distance cutoff. Hub origins req
 authoritative hub location source, which is unavailable. Rerun reader provisioning to grant
 the normalized asset ID used for origin lookup.
 
+`data_quality_inspector` reads stored flags for missing fields, duplicate IDs, invalid
+coordinates, inconsistent classifications and incomplete surveys. It reports issue counts
+by rule, the distinct affected DSS count, and up to 50 supporting register IDs. Coverage is
+the filtered population checked against the stored flags. It does not imply that a fresh
+survey or revalidation occurred. Rerun reader provisioning to grant the join and rule columns.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

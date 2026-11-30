@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Governed data-quality inspection with named checks, issue counts and capped supporting IDs.
+
 - Governed PostGIS proximity searches with WGS84 and DSS origins, radius and nearest results.
 
 - Governed GIS map filters with bounded highlight IDs, validated bounds and mappability evidence.

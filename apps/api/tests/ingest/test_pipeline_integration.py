@@ -18,6 +18,7 @@ from app.ai.query_builder import (
     ReadOnlyQueryRunner,
 )
 from app.ai.tools.asset_query import run_asset_query
+from app.ai.tools.data_quality_inspector import run_data_quality_inspector
 from app.ai.tools.gis_map_filter import run_gis_map_filter
 from app.core.config import Settings
 from app.db.models import AssetDss, StagingDssRaw
@@ -139,6 +140,16 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
         assert proximity.total_matches == nearby.total
         assert proximity.rows[0].distance_metres == 0
         assert proximity.eligible == expected_total
+        quality = run_data_quality_inspector(
+            '{"check":"invalid_coordinates","filters":[{"field":"state",'
+            '"operator":"eq","values":["OYO"]}],"limit":1}',
+            runner,
+            scope,
+        )
+        assert expected_total is not None
+        assert quality.data.total_matches == expected_total - expected_mappable
+        assert quality.evidence.coverage.total == expected_total
+        assert quality.evidence.row_count <= 1
     finally:
         reader_engine.dispose()
         engine.dispose()

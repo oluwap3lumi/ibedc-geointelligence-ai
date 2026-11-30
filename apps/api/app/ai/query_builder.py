@@ -9,7 +9,7 @@ from sqlalchemy import ColumnElement, Engine, Select, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.db.models import AssetDss
+from app.db.models import AssetDss, DataQualityIssue
 from app.db.session import create_database_engine
 from app.services.assets import geography_point
 
@@ -126,6 +126,50 @@ class ProximityMatches(BaseModel):
 
 class OriginUnavailable(ValueError):
     """The origin is missing, unmappable or ambiguous in the source."""
+
+
+QualityCheck = Literal[
+    "missing_fields",
+    "duplicate_ids",
+    "invalid_coordinates",
+    "inconsistent_classifications",
+    "incomplete_survey",
+]
+QUALITY_RULES: dict[QualityCheck, tuple[str, ...]] = {
+    "missing_fields": ("missing_mandatory",),
+    "duplicate_ids": ("duplicate_asset_id",),
+    "invalid_coordinates": (
+        "coordinate_invalid",
+        "coordinate_zero",
+        "coordinate_swapped",
+        "coordinate_out_of_bounds",
+    ),
+    "inconsistent_classifications": (
+        "status_invalid",
+        "condition_unknown",
+        "condition_shifted_entry",
+        "metering_unknown",
+        "metering_number_conflict",
+        "voltage_unknown",
+        "voltage_asset_type_mismatch",
+    ),
+    "incomplete_survey": ("missing_mandatory", "feeder_id_missing", "hub_id_invalid"),
+}
+
+
+class QualitySpec(MapFilterSpec):
+    """Select a documented check family and scoped register predicates."""
+
+    check: QualityCheck
+
+
+class QualityMatches(BaseModel):
+    """Rule counts and sampled register row IDs."""
+
+    eligible: int
+    affected: int
+    rule_counts: dict[str, int]
+    row_ids: list[int]
 
 
 def _conditions(filters: list[Predicate], v1_states: tuple[str, ...]) -> list[ColumnElement[bool]]:
@@ -297,6 +341,41 @@ class ReadOnlyQueryRunner:
             mappable=mappable,
             total_matches=result[0]["total"] if result else 0,
             rows=[ProximityRow.model_validate(dict(row)) for row in result],
+        )
+
+    def inspect_quality(self, spec: QualitySpec) -> QualityMatches:
+        """Read recorded flags and count distinct matching register rows."""
+
+        filters = _conditions(spec.filters, self.settings.v1_states)
+        issue = DataQualityIssue
+        join = (issue.ingest_batch_id == AssetDss.ingest_batch_id) & (
+            issue.source_row == AssetDss.source_row
+        )
+        selected = (
+            select(AssetDss.id.label("row_id"), issue.rule_id)
+            .join(issue, join)
+            .where(*filters, issue.rule_id.in_(QUALITY_RULES[spec.check]))
+            .cte()
+        )
+        with self._session() as session:
+            eligible = session.scalar(select(func.count()).select_from(AssetDss).where(*filters))
+            affected = session.scalar(select(func.count(func.distinct(selected.c.row_id))))
+            counts = session.execute(
+                select(selected.c.rule_id, func.count()).group_by(selected.c.rule_id)
+            ).all()
+            ids = list(
+                session.scalars(
+                    select(selected.c.row_id)
+                    .distinct()
+                    .order_by(selected.c.row_id)
+                    .limit(spec.limit)
+                )
+            )
+        return QualityMatches(
+            eligible=eligible or 0,
+            affected=affected or 0,
+            rule_counts={rule: count for rule, count in counts},
+            row_ids=ids,
         )
 
     @contextmanager
