@@ -9,7 +9,7 @@ results from the private register are recorded here.
 | Clustering and responsiveness at register scale | Verified for a sampled short pan after buffering. Local Chromium retained the clustered layer at full scale and updated the viewport count with zero new map requests. Cold loading and pans outside the buffer remain performance risks. |
 | Demo labelling and exclusion from factual outputs | Verified by the deterministic overlay contract test, Chromium toggle and legend test, and inspection of the separate operational query paths. The demo popup's rendered appearance remains unverified. |
 | Selection stats agree with map API and register | Verified for sampled cases. The Oyo map and register totals both returned 7,395, of which 7,377 were mappable. The real-data browser selected 1,170 rows in a rectangle, matching the API for the same bounds. Chromium also verified synthetic filter changes, cluster zoom and the exact register link. |
-| Enterprise gateway and adapter | Partially verified. Chromium verified new-tab navigation with a synthetic portal, and ADR 002 documents the adapter contract. The local environment has no configured IBEDC portal destination. |
+| Enterprise gateway and adapter | Verified by the owner's confirmation that the configured sidebar link opens the live portal. Chromium verified new-tab navigation with a synthetic portal, and ADR 002 documents the adapter contract. |
 
 ## Local map query timings
 
@@ -53,9 +53,9 @@ button. The audit and theme persistence assertions passed after React recovered.
 
 The approved portal destination was configured in the ignored local web environment on
 30 November 2026. DNS resolved, but a 20-second HTTPS request from the development workstation
-timed out before receiving an HTTP response. The release tag remains pending a successful
-gateway check from a network that can reach the portal.
+timed out before receiving an HTTP response.
 
 The buffered-map production build passed. In local Chromium, its sidebar rendered the approved
 gateway URL with the expected new-tab and referrer attributes. A second direct probe timed out
-before establishing TCP or TLS, so live portal reachability remains unverified.
+before establishing TCP or TLS from the development workstation. The owner subsequently
+confirmed that the live portal opens from the sidebar, satisfying the gateway exit check.

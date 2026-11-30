@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
 ### Changed
 
 - Reuse the loaded DSS layer on short pans and zooms, with viewport counts calculated from the
