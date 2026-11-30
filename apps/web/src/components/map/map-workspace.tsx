@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, LoaderCircle, MapPinned } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   clearCopilotMapAction,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/map-data-source";
 import type MapView from "@arcgis/core/views/MapView.js";
 import { captureMapSnapshot } from "@/lib/map-snapshot";
+import { stageReportMap } from "@/lib/report-map-attachment";
 import { useQuery } from "@tanstack/react-query";
 import type { components } from "@/lib/api-types";
 import { filterQuery } from "@/lib/filters";
@@ -42,6 +44,7 @@ function formatDistance(metres: number) {
 }
 
 export function MapWorkspace() {
+  const router = useRouter();
   const workspaceRef = useRef<HTMLElement>(null);
   const [fullScreen, setFullScreen] = useState(false);
   const [workspaceError, setWorkspaceError] = useState<string>();
@@ -184,12 +187,18 @@ export function MapWorkspace() {
     }
   }
 
-  async function downloadSnapshot() {
+  async function downloadSnapshot(forReport = false) {
     if (!view || capturing) return;
     setWorkspaceError(undefined);
     setCapturing(true);
     try {
       const png = await captureMapSnapshot(view, demoVisible);
+      if (forReport) {
+        await stageReportMap(png, demoVisible);
+        if (document.fullscreenElement === workspaceRef.current) await document.exitFullscreen();
+        router.push(hrefWithFilters("/reports"));
+        return;
+      }
       const url = URL.createObjectURL(png);
       const link = document.createElement("a");
       link.href = url;
@@ -651,6 +660,14 @@ export function MapWorkspace() {
           onClick={() => void downloadSnapshot()}
         >
           {capturing ? "Creating snapshot…" : "Download map snapshot"}
+        </button>
+        <button
+          type="button"
+          className="rounded-md border px-3 py-2"
+          disabled={!view || capturing}
+          onClick={() => void downloadSnapshot(true)}
+        >
+          Use map snapshot in a report
         </button>
         {workspaceError ? <p role="alert">{workspaceError}</p> : null}
       </div>

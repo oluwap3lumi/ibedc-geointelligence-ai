@@ -18,6 +18,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from app.ai.envelopes import ToolEnvelope
 from app.ai.tools.report_builder import DownloadReference, ReportDefinition
 from app.services.pdf_reports import write_pdf
+from app.services.report_snapshot import ReportSnapshot
 
 logger = logging.getLogger("ibedc.exports")
 TTL_SECONDS = 300
@@ -105,7 +106,11 @@ class ReportExportStore:
         ).hexdigest()
 
     def generate(
-        self, definition: ReportDefinition, source: ToolEnvelope, owner: str
+        self,
+        definition: ReportDefinition,
+        source: ToolEnvelope,
+        owner: str,
+        snapshot: ReportSnapshot | None = None,
     ) -> DownloadReference:
         """Write only to the configured exports directory."""
 
@@ -116,8 +121,10 @@ class ReportExportStore:
         path = self.root / f"{file_id}.{definition.format}"
         temporary = self.root / f"{file_id}.tmp"
         try:
-            writer = write_workbook if definition.format == "xlsx" else write_pdf
-            writer(temporary, definition, source)
+            if definition.format == "xlsx":
+                write_workbook(temporary, definition, source)
+            else:
+                write_pdf(temporary, definition, source, snapshot)
             temporary.replace(path)
         finally:
             temporary.unlink(missing_ok=True)

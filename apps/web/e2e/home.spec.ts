@@ -531,6 +531,11 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(mapAudit.violations).toEqual([]);
+  await page.getByRole("button", { name: "Use map snapshot in a report" }).click();
+  await expect(page).toHaveURL(/\/reports/, { timeout: 45_000 });
+  await expect(page.getByText("Map snapshot attached to this PDF.")).toBeVisible();
+  await page.getByRole("button", { name: "Remove snapshot" }).click();
+  await expect(page.getByText("Map snapshot attached to this PDF.")).toHaveCount(0);
 });
 
 test("zooms a DSS cluster, filters points, and opens the exact register link", async ({ page }) => {

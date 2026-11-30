@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Optional validated map snapshots in standalone PDF reports, with explicit demo labels.
+
 - Combined executive PDF for equipment condition and feeder-pillar metering coverage.
 
 - Standalone Reports workspace for governed Excel and PDF downloads without a model call.

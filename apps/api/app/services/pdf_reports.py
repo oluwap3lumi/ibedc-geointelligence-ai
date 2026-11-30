@@ -1,5 +1,6 @@
 """Render an executive PDF from a governed report definition and result."""
 
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ from fpdf import FPDF
 
 from app.ai.envelopes import ToolEnvelope
 from app.ai.tools.report_builder import ReportDefinition
+from app.services.report_snapshot import ReportSnapshot
 
 
 def _label(value: Any) -> str:
@@ -66,7 +68,12 @@ class ExecutivePDF(FPDF):
         self.ln(2)
 
 
-def write_pdf(path: Path, definition: ReportDefinition, source: ToolEnvelope) -> None:
+def write_pdf(
+    path: Path,
+    definition: ReportDefinition,
+    source: ToolEnvelope,
+    snapshot_image: ReportSnapshot | None = None,
+) -> None:
     """Write summary, grouped breakdown and calculation notes."""
 
     snapshot = definition.snapshot_date.isoformat()
@@ -130,4 +137,20 @@ def write_pdf(path: Path, definition: ReportDefinition, source: ToolEnvelope) ->
     pdf.paragraph(source.evidence.coverage.note)
     for warning in source.warnings:
         pdf.paragraph(warning)
+    if snapshot_image is not None:
+        pdf.add_page()
+        pdf.paragraph("Map snapshot", bold=True, size=17)
+        pdf.paragraph(
+            "Browser-captured reference view. Report figures use the filters listed above."
+        )
+        if snapshot_image.includes_demo:
+            pdf.paragraph("DEMO DATA: illustrative feeder routes and connectivity.", bold=True)
+        pdf.image(
+            BytesIO(snapshot_image.png),
+            x=10,
+            y=pdf.get_y(),
+            w=190,
+            h=190,
+            keep_aspect_ratio=True,
+        )
     pdf.output(path)

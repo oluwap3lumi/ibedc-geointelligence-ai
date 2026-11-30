@@ -70,6 +70,12 @@ report. Both sections share the same register filters and each reports its own c
 and eligible counts alongside Unknown. Copilot selects this template with
 `template: "condition_metering"` and `format: "pdf"`.
 
+From the map, **Use map snapshot in a report** stages the current PNG in tab memory and opens
+Reports with the active filters. The image is submitted only when generating a PDF. The API
+accepts a single PNG up to 4 MiB and 8 million pixels, re-encodes it without source metadata,
+and labels it as a browser-captured reference view. Demo imagery retains a visible warning.
+The reporting request sends the image only to the local API.
+
 The web workspace shares one Copilot conversation across route navigation. Use the floating
 Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,
 warnings and links to supporting register rows returned in the final SSE event. Stop cancels

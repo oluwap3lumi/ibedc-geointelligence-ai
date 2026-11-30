@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filter-provider";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api-types";
 import { copilotDownloadHref } from "@/lib/copilot-actions";
 import { filterKeys } from "@/lib/filters";
+import {
+  clearReportMapAttachment,
+  getReportMapAttachment,
+  subscribeToReportMap,
+} from "@/lib/report-map-attachment";
 
-type ReportRequest = components["schemas"]["ReportRequest"];
+type ReportRequest = components["schemas"]["StandaloneReportRequest"];
 type ReportResult = components["schemas"]["ToolEnvelope"];
 
 export function ReportWorkspace() {
@@ -20,11 +25,17 @@ export function ReportWorkspace() {
   const [result, setResult] = useState<ReportResult>();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const mapAttachment = useSyncExternalStore(
+    subscribeToReportMap,
+    getReportMapAttachment,
+    () => null,
+  );
   const active = useRef<AbortController | null>(null);
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
   const download = result && apiBase ? copilotDownloadHref(result.ui?.export, apiBase) : null;
   const fieldStyle = "mt-1 block w-full rounded-md border bg-background p-2";
   const combined = template === "condition_metering";
+  const attachMap = Boolean(mapAttachment && (combined || format === "pdf"));
 
   useEffect(() => () => active.current?.abort(), []);
 
@@ -38,6 +49,7 @@ export function ReportWorkspace() {
     const body: ReportRequest = {
       format: combined ? "pdf" : format,
       template: combined ? "condition_metering" : "summary",
+      ...(mapAttachment && attachMap ? { map_snapshot: mapAttachment } : {}),
       aggregate: combined ? "count" : aggregate,
       group_by: combined ? null : groupBy || null,
       filters: filterKeys.flatMap((field) => {
@@ -60,7 +72,10 @@ export function ReportWorkspace() {
       if (!copilotDownloadHref(report.ui?.export, apiBase)) {
         throw new Error("The report service did not return a download.");
       }
-      if (!controller.signal.aborted) setResult(report);
+      if (!controller.signal.aborted) {
+        setResult(report);
+        if (attachMap && getReportMapAttachment() === mapAttachment) clearReportMapAttachment();
+      }
     } catch (reason) {
       if (!controller.signal.aborted) {
         setError(reason instanceof Error ? reason.message : "Report generation failed.");
@@ -152,6 +167,24 @@ export function ReportWorkspace() {
               </>
             )}
           </fieldset>
+          {mapAttachment ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+              <p>
+                {attachMap
+                  ? "Map snapshot attached to this PDF."
+                  : "Map snapshot reserved for PDF."}
+                {mapAttachment.includes_demo ? " DEMO DATA is included in the image." : ""}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending}
+                onClick={clearReportMapAttachment}
+              >
+                Remove snapshot
+              </Button>
+            </div>
+          ) : null}
           <Button type="submit" disabled={!apiBase || pending}>
             {pending ? "Generating report…" : "Generate report"}
           </Button>

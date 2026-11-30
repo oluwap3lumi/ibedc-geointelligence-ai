@@ -31,6 +31,7 @@ from app.ai.tools.report_builder import (
 )
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
 from app.services.report_exports import MIME_TYPES, ReportExportStore
+from app.services.report_snapshot import MapSnapshotInput, validate_snapshot
 
 COOKIE = "ibedc_copilot_session"
 FALLBACK = "I couldn't determine that from the available data."
@@ -41,6 +42,12 @@ class ChatInput(BaseModel):
 
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     regenerate: bool = False
+
+
+class StandaloneReportRequest(ReportRequest):
+    """Report form input with a separate browser-only image field."""
+
+    map_snapshot: MapSnapshotInput | None = None
 
 
 def event(name: str, payload: dict[str, object]) -> str:
@@ -56,13 +63,17 @@ def _prepare_report(
     snapshot_date: str,
     export_store: ReportExportStore | None,
     owner: str,
+    map_snapshot: MapSnapshotInput | None = None,
 ) -> tuple[ToolEnvelope, ToolEnvelope]:
+    snapshot = validate_snapshot(map_snapshot) if map_snapshot is not None else None
     source, report = run_report_builder(arguments, runner, states, snapshot_date)
     if export_store is None or report.ui is None or report.ui.export is None:
         return source, report
     export = report.ui.export
     definition = ReportDefinition.model_validate_json(json.dumps(export["definition"]))
-    download = export_store.generate(definition, source, owner)
+    if snapshot is not None and definition.format != "pdf":
+        raise ValueError("Map snapshots are supported in PDF reports")
+    download = export_store.generate(definition, source, owner, snapshot)
     label = "Excel" if definition.format == "xlsx" else "PDF"
     report.summary = f"{label} report ready to download. {source.summary}"
     report.ui = ToolUI(
@@ -70,6 +81,7 @@ def _prepare_report(
             **export,
             "status": "ready",
             "download": download.model_dump(mode="json"),
+            "includes_map_snapshot": snapshot is not None,
         }
     )
     return source, report
@@ -186,7 +198,7 @@ def create_chat_router(
 
     @router.post("/reports", tags=["reports"])
     async def generate_report(
-        body: ReportRequest,
+        body: StandaloneReportRequest,
         request: Request,
         response: Response,
     ) -> ToolEnvelope:
@@ -206,19 +218,18 @@ def create_chat_router(
             _, report = await asyncio.wait_for(
                 asyncio.to_thread(
                     _prepare_report,
-                    body.model_dump_json(),
+                    body.model_dump_json(exclude={"map_snapshot"}),
                     runner,
                     states,
                     snapshot_date,
                     export_store,
                     session_id,
+                    body.map_snapshot,
                 ),
                 timeout=timeout,
             )
         except ValueError as error:
-            raise HTTPException(
-                422, "Report filters are unsupported or outside V1 scope"
-            ) from error
+            raise HTTPException(422, "Report filters or map snapshot are invalid") from error
         except TimeoutError as error:
             raise HTTPException(504, "Report generation timed out") from error
         except Exception as error:

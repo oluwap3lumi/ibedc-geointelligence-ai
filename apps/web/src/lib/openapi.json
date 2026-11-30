@@ -1349,6 +1349,25 @@
         "title": "MapFeatureCollection",
         "type": "object"
       },
+      "MapSnapshotInput": {
+        "additionalProperties": false,
+        "description": "Bounded PNG attachment supplied by the browser.",
+        "properties": {
+          "includes_demo": {
+            "title": "Includes Demo",
+            "type": "boolean"
+          },
+          "png_base64": {
+            "maxLength": 5592408,
+            "minLength": 1,
+            "title": "Png Base64",
+            "type": "string"
+          }
+        },
+        "required": ["png_base64", "includes_demo"],
+        "title": "MapSnapshotInput",
+        "type": "object"
+      },
       "NearbyAsset": {
         "description": "One nearby register row and its geodesic distance from the origin.",
         "properties": {
@@ -1482,9 +1501,9 @@
         "title": "RatingMetric",
         "type": "object"
       },
-      "ReportRequest": {
+      "StandaloneReportRequest": {
         "additionalProperties": false,
-        "description": "Allowlisted report parameters without free-form content or file paths.",
+        "description": "Report form input with a separate browser-only image field.",
         "properties": {
           "aggregate": {
             "default": "count",
@@ -1526,6 +1545,16 @@
             ],
             "title": "Group By"
           },
+          "map_snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapSnapshotInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "template": {
             "default": "summary",
             "enum": ["summary", "condition_metering"],
@@ -1534,7 +1563,7 @@
           }
         },
         "required": ["format"],
-        "title": "ReportRequest",
+        "title": "StandaloneReportRequest",
         "type": "object"
       },
       "ToolData": {
@@ -2313,7 +2342,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReportRequest"
+                "$ref": "#/components/schemas/StandaloneReportRequest"
               }
             }
           },

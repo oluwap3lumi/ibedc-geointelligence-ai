@@ -12,7 +12,8 @@ The renderer consumes the same governed aggregate and evidence as Excel. It prod
 an optional count chart and group table, filters, coverage, and repeated snapshot-date footers.
 The first template uses standard PDF fonts. Unsupported glyphs are replaced with a question
 mark in the PDF. Full Unicode fidelity requires an approved embedded font. Map images require
-the separately authorized snapshot flow.
+the browser-only snapshot flow. That flow validates and re-encodes the PNG in memory and
+adds a dedicated page with source context and demo labelling.
 
 The export store handles expiring signatures, session ownership, and download audit events for
 both formats. The renderer receives an internally generated output path and does not fetch

@@ -861,6 +861,16 @@ export interface components {
       type: "FeatureCollection";
     };
     /**
+     * MapSnapshotInput
+     * @description Bounded PNG attachment supplied by the browser.
+     */
+    MapSnapshotInput: {
+      /** Includes Demo */
+      includes_demo: boolean;
+      /** Png Base64 */
+      png_base64: string;
+    };
+    /**
      * NearbyAsset
      * @description One nearby register row and its geodesic distance from the origin.
      */
@@ -935,10 +945,10 @@ export interface components {
       unit: string;
     };
     /**
-     * ReportRequest
-     * @description Allowlisted report parameters without free-form content or file paths.
+     * StandaloneReportRequest
+     * @description Report form input with a separate browser-only image field.
      */
-    ReportRequest: {
+    StandaloneReportRequest: {
       /**
        * Aggregate
        * @default count
@@ -965,6 +975,7 @@ export interface components {
             | "feeder_pillar_metering"
           )
         | null;
+      map_snapshot?: components["schemas"]["MapSnapshotInput"] | null;
       /**
        * Template
        * @default summary
@@ -1275,7 +1286,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["ReportRequest"];
+        "application/json": components["schemas"]["StandaloneReportRequest"];
       };
     };
     responses: {

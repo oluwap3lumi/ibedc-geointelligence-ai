@@ -1,5 +1,6 @@
 """Exercise real workbook generation and download authorization with synthetic data."""
 
+import base64
 import io
 import re
 import zlib
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
+from PIL import Image
 from pydantic import SecretStr
 
 from app.ai.envelopes import FinalMessage
@@ -193,3 +195,37 @@ def test_executive_pdf_keeps_independent_condition_and_metering_coverage(tmp_pat
     text = b"\n".join(zlib.decompress(stream) for stream in streams)
     assert b"Equipment condition" in text and b"Feeder pillar metering" in text
     assert b"Classified records: 5 of 7" in text and b"Classified records: 4 of 7" in text
+
+
+def test_pdf_embeds_sanitized_snapshot_and_demo_warning(tmp_path: Path) -> None:
+    settings = Settings(
+        app_env="test",
+        copilot_export_dir=str(tmp_path),
+        copilot_export_signing_key=SecretStr("synthetic-signing-key-for-fixture-only"),
+    )
+    client = TestClient(create_app(settings, asset_runner=SyntheticReportRunner()))
+    image = io.BytesIO()
+    Image.new("RGB", (32, 16), "navy").save(image, format="PNG")
+    body = {
+        "format": "pdf",
+        "aggregate": "count",
+        "group_by": "region",
+        "map_snapshot": {
+            "png_base64": base64.b64encode(image.getvalue()).decode("ascii"),
+            "includes_demo": True,
+        },
+    }
+    response = client.post("/api/v1/copilot/reports", json=body)
+    assert response.status_code == 200
+    export = response.json()["ui"]["export"]
+    assert export["includes_map_snapshot"] is True
+    pdf = client.get(export["download"]["download_url"])
+    assert pdf.status_code == 200 and b"/Subtype /Image" in pdf.content
+    streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", pdf.content, re.DOTALL)
+    text = b"\n".join(zlib.decompress(stream) for stream in streams)
+    assert b"Map snapshot" in text and b"DEMO DATA" in text
+    for invalid in (
+        {**body, "format": "xlsx"},
+        {**body, "map_snapshot": {"png_base64": "bm90IGEgcG5n", "includes_demo": False}},
+    ):
+        assert client.post("/api/v1/copilot/reports", json=invalid).status_code == 422
