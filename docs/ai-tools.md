@@ -59,6 +59,12 @@ cleanup for files on disk. PDF exports use the same settings and private downloa
 include an executive summary, optional count chart and group table, and filters and coverage.
 See ADR 003 for the renderer choice and font limitations.
 
+The standalone Reports workspace sends its shared filters and selected report options to
+`POST /api/v1/copilot/reports`. It reuses the same reader, renderer, audit events and private
+download flow. Development reports can run with `COPILOT_ENABLED`, the reader DSN and the
+export signing key configured, without an OpenAI model or credential. Production access
+remains disabled pending role enforcement.
+
 The web workspace shares one Copilot conversation across route navigation. Use the floating
 Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,
 warnings and links to supporting register rows returned in the final SSE event. Stop cancels

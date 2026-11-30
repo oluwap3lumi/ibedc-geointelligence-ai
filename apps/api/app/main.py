@@ -59,6 +59,7 @@ def create_app(
     application.state.copilot_origins = frozenset(resolved_settings.cors_origins)
     if resolved_settings.app_env == "production":
         llm_client = None
+        asset_runner = None
     elif (
         llm_client is None
         and resolved_settings.app_env == "development"
@@ -72,14 +73,17 @@ def create_app(
             resolved_settings.copilot_timeout_seconds,
             resolved_settings.openai_temperature,
         )
-    if llm_client is not None and asset_runner is None and resolved_settings.copilot_database_url:
+    can_load_reader = (
+        resolved_settings.app_env == "development" and resolved_settings.copilot_enabled
+    )
+    if can_load_reader and asset_runner is None and resolved_settings.copilot_database_url:
         reader = ReadOnlyQueryRunner.from_settings(resolved_settings)
         asset_runner = reader
         map_runner = reader
         proximity_runner = reader
         quality_runner = reader
     export_store = None
-    if llm_client is not None and resolved_settings.copilot_export_signing_key:
+    if asset_runner is not None and resolved_settings.copilot_export_signing_key:
         export_store = ReportExportStore(
             Path(resolved_settings.copilot_export_dir),
             resolved_settings.copilot_export_signing_key.get_secret_value(),

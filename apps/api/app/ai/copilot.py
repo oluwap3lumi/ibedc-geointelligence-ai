@@ -23,7 +23,12 @@ from app.ai.tools.data_quality_inspector import (
     run_data_quality_inspector,
 )
 from app.ai.tools.gis_map_filter import GIS_MAP_FILTER, MapFilterRunner, run_gis_map_filter
-from app.ai.tools.report_builder import REPORT_BUILDER, ReportDefinition, run_report_builder
+from app.ai.tools.report_builder import (
+    REPORT_BUILDER,
+    ReportDefinition,
+    ReportRequest,
+    run_report_builder,
+)
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
 from app.services.report_exports import MIME_TYPES, ReportExportStore
 
@@ -161,6 +166,70 @@ def create_chat_router(
         if origin and origin not in request.app.state.copilot_origins:
             raise HTTPException(403, "Origin is not allowed")
 
+    def attach_session(response: Response, request: Request, session_id: str) -> None:
+        response.set_cookie(
+            COOKIE,
+            session_id,
+            httponly=True,
+            secure=request.url.scheme == "https",
+            samesite="strict",
+            max_age=3600,
+            path="/api/v1/copilot",
+        )
+
+    def remember(session_id: str, history: list[Message]) -> None:
+        histories[session_id] = history[-12:]
+        histories.move_to_end(session_id)
+        while len(histories) > 100:
+            evicted = next(key for key in histories if key not in active)
+            del histories[evicted]
+
+    @router.post("/reports", tags=["reports"])
+    async def generate_report(
+        body: ReportRequest,
+        request: Request,
+        response: Response,
+    ) -> ToolEnvelope:
+        """Generate a governed report without invoking a model."""
+
+        check_origin(request)
+        if runner is None or export_store is None or not snapshot_date:
+            raise HTTPException(503, "Reports are unavailable in this environment")
+        if len(active) >= 8:
+            raise HTTPException(429, "Report service is busy")
+        existing = request.cookies.get(COOKIE, "")
+        if existing in active:
+            raise HTTPException(409, "A session request is already running")
+        session_id = existing if existing in histories else secrets.token_urlsafe(32)
+        active.add(session_id)
+        try:
+            _, report = await asyncio.wait_for(
+                asyncio.to_thread(
+                    _prepare_report,
+                    body.model_dump_json(),
+                    runner,
+                    states,
+                    snapshot_date,
+                    export_store,
+                    session_id,
+                ),
+                timeout=timeout,
+            )
+        except ValueError as error:
+            raise HTTPException(
+                422, "Report filters are unsupported or outside V1 scope"
+            ) from error
+        except TimeoutError as error:
+            raise HTTPException(504, "Report generation timed out") from error
+        except Exception as error:
+            raise HTTPException(503, "Report generation failed") from error
+        finally:
+            active.discard(session_id)
+        remember(session_id, histories.get(session_id, []))
+        attach_session(response, request, session_id)
+        response.headers["Cache-Control"] = "no-store"
+        return report
+
     @router.get("/exports/{token}", response_class=FileResponse, tags=["copilot"])
     async def download(token: str, request: Request) -> FileResponse:
         """Deliver a valid private report download for the owning session."""
@@ -253,13 +322,13 @@ def create_chat_router(
                 history_text = (
                     "A scoped register result was displayed." if final.envelopes else final.text
                 )
-                histories[session_id] = [
-                    *messages,
-                    Message(role="assistant", content=history_text),
-                ][-12:]
-                histories.move_to_end(session_id)
-                while len(histories) > 100:
-                    histories.popitem(last=False)
+                remember(
+                    session_id,
+                    [
+                        *messages,
+                        Message(role="assistant", content=history_text),
+                    ],
+                )
                 yield event("final", final.model_dump(mode="json"))
             except TimeoutError:
                 yield event("error", {"message": "Copilot timed out"})
@@ -273,15 +342,7 @@ def create_chat_router(
         response = StreamingResponse(
             stream(), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
         )
-        response.set_cookie(
-            COOKIE,
-            session_id,
-            httponly=True,
-            secure=request.url.scheme == "https",
-            samesite="strict",
-            max_age=3600,
-            path="/api/v1/copilot",
-        )
+        attach_session(response, request, session_id)
         return response
 
     return router

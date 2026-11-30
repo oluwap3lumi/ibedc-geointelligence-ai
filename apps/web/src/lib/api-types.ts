@@ -113,11 +113,31 @@ export interface paths {
     };
     /**
      * Download
-     * @description Deliver a valid private Excel download for the owning session.
+     * @description Deliver a valid private report download for the owning session.
      */
     get: operations["download_api_v1_copilot_exports__token__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/copilot/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Generate Report
+     * @description Generate a governed report without invoking a model.
+     */
+    post: operations["generate_report_api_v1_copilot_reports_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -636,6 +656,31 @@ export interface components {
       coverage: components["schemas"]["Coverage"];
     };
     /**
+     * Evidence
+     * @description Human-readable filters and traceable supporting records.
+     */
+    Evidence: {
+      coverage: components["schemas"]["EvidenceCoverage"];
+      /** Query Spec */
+      query_spec: string;
+      /** Record Ids */
+      record_ids?: (number | string)[] | null;
+      /** Row Count */
+      row_count: number;
+    };
+    /**
+     * EvidenceCoverage
+     * @description Record counts used and eligible for the reported result.
+     */
+    EvidenceCoverage: {
+      /** Note */
+      note: string;
+      /** Total */
+      total: number;
+      /** Used */
+      used: number;
+    };
+    /**
      * FilterOption
      * @description Identifier and recorded display name for an operational filter option.
      */
@@ -698,6 +743,7 @@ export interface components {
       /** Status */
       status: string;
     };
+    JsonValue: unknown;
     /**
      * KpiFilters
      * @description Allowlisted filters shared by Phase 1 analytical services.
@@ -839,6 +885,32 @@ export interface components {
       total: number;
     };
     /**
+     * Predicate
+     * @description A scalar equality or bounded membership predicate against a canonical field.
+     */
+    Predicate: {
+      /**
+       * Field
+       * @enum {string}
+       */
+      field:
+        | "state"
+        | "region"
+        | "business_hub_id"
+        | "feeder_id"
+        | "status"
+        | "condition"
+        | "voltage_level"
+        | "feeder_pillar_metering";
+      /**
+       * Operator
+       * @enum {string}
+       */
+      operator: "eq" | "in";
+      /** Values */
+      values: string[];
+    };
+    /**
      * RatingDistributionRow
      * @description Count at one exact, unconverted recorded rating value.
      */
@@ -861,6 +933,105 @@ export interface components {
        * @default probable MVA - unit unconfirmed
        */
       unit: string;
+    };
+    /**
+     * ReportRequest
+     * @description Allowlisted report parameters without free-form content or file paths.
+     */
+    ReportRequest: {
+      /**
+       * Aggregate
+       * @enum {string}
+       */
+      aggregate: "count" | "sum_recorded_rating";
+      /** Filters */
+      filters?: components["schemas"]["Predicate"][];
+      /**
+       * Format
+       * @enum {string}
+       */
+      format: "xlsx" | "pdf";
+      /** Group By */
+      group_by?:
+        | (
+            | "state"
+            | "region"
+            | "business_hub_id"
+            | "feeder_id"
+            | "status"
+            | "condition"
+            | "voltage_level"
+            | "feeder_pillar_metering"
+          )
+        | null;
+    };
+    /**
+     * ToolData
+     * @description Bounded result rows and tool-defined summaries.
+     */
+    ToolData: {
+      /** Aggregates */
+      aggregates?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Rows */
+      rows?:
+        | {
+            [key: string]: components["schemas"]["JsonValue"];
+          }[]
+        | null;
+      /** Total Matches */
+      total_matches: number;
+    };
+    /**
+     * ToolEnvelope
+     * @description One governed tool outcome, including calculation evidence.
+     */
+    ToolEnvelope: {
+      data: components["schemas"]["ToolData"];
+      /** Error */
+      error?: string | null;
+      evidence: components["schemas"]["Evidence"];
+      /** Ok */
+      ok: boolean;
+      /** Summary */
+      summary: string;
+      /**
+       * Tool
+       * @enum {string}
+       */
+      tool:
+        | "asset_query"
+        | "gis_map_filter"
+        | "spatial_proximity"
+        | "data_quality_inspector"
+        | "chart_generator"
+        | "report_builder";
+      ui?: components["schemas"]["ToolUI"] | null;
+      /** Warnings */
+      warnings?: string[];
+    };
+    /**
+     * ToolUI
+     * @description Optional payload slots whose shapes are refined by their tools.
+     */
+    ToolUI: {
+      /** Chart Spec */
+      chart_spec?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Export */
+      export?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Map Action */
+      map_action?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
+      /** Table */
+      table?: {
+        [key: string]: components["schemas"]["JsonValue"];
+      } | null;
     };
     /** ValidationError */
     ValidationError: {
@@ -1076,6 +1247,39 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  generate_report_api_v1_copilot_reports_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ToolEnvelope"];
+        };
       };
       /** @description Validation Error */
       422: {

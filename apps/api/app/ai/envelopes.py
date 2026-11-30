@@ -20,7 +20,7 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
-class Coverage(Contract):
+class EvidenceCoverage(Contract):
     """Record counts used and eligible for the reported result."""
 
     used: int = Field(ge=0)
@@ -28,12 +28,15 @@ class Coverage(Contract):
     note: str = Field(min_length=1, max_length=1000)
 
     @model_validator(mode="after")
-    def check_counts(self) -> "Coverage":
+    def check_counts(self) -> "EvidenceCoverage":
         """Prevent coverage from exceeding its population."""
 
         if self.used > self.total:
             raise ValueError("Coverage used exceeds total")
         return self
+
+
+Coverage = EvidenceCoverage
 
 
 class Evidence(Contract):

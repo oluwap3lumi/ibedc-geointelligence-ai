@@ -128,3 +128,30 @@ def test_pdf_download_contains_report_evidence(tmp_path: Path) -> None:
         b"V1 states: OYO",
     ):
         assert expected in text
+
+
+def test_standalone_report_requires_no_model(tmp_path: Path) -> None:
+    settings = Settings(
+        app_env="test",
+        copilot_export_dir=str(tmp_path),
+        copilot_export_signing_key=SecretStr("synthetic-signing-key-for-fixture-only"),
+    )
+    app = create_app(settings, asset_runner=SyntheticReportRunner())
+    browser = TestClient(app)
+    response = browser.post(
+        "/api/v1/copilot/reports",
+        json={"format": "xlsx", "aggregate": "count", "group_by": "region"},
+    )
+    assert response.status_code == 200
+    result = response.json()
+    assert result["evidence"]["coverage"]["total"] == 7
+    assert browser.get(result["ui"]["export"]["download"]["download_url"]).status_code == 200
+    assert browser.post("/api/v1/copilot/chat", json={"message": "Help"}).status_code == 503
+
+    disabled = create_app(
+        settings.model_copy(update={"app_env": "production"}), asset_runner=SyntheticReportRunner()
+    )
+    response = TestClient(disabled).post(
+        "/api/v1/copilot/reports", json={"format": "pdf", "aggregate": "count"}
+    )
+    assert response.status_code == 503

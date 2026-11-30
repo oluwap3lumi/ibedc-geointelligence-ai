@@ -2,6 +2,47 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { V1_MAP_EXTENT } from "../src/lib/map-config";
 
+test("generates a scoped report from the standalone Reports page", async ({ page }) => {
+  test.setTimeout(90_000);
+  const token = `${"a".repeat(32)}.9999999999.${"b".repeat(64)}`;
+  const path = `/api/v1/copilot/exports/${token}`;
+  await page.route("**/api/v1/copilot/reports", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      format: "xlsx",
+      aggregate: "count",
+      group_by: "condition",
+      filters: [{ field: "state", operator: "eq", values: ["OYO"] }],
+    });
+    return route.fulfill({
+      json: {
+        summary: "Excel report ready.",
+        evidence: {
+          query_spec: "State = OYO",
+          coverage: { note: "7 of 7 matched records counted." },
+        },
+        warnings: [],
+        ui: { export: { status: "ready", download: { download_url: path } } },
+      },
+    });
+  });
+  await page.route(`**${path}`, (route) =>
+    route.fulfill({
+      headers: { "Content-Disposition": 'attachment; filename="ibedc-dss-report.xlsx"' },
+      body: "Synthetic download fixture",
+    }),
+  );
+  await page.goto("/reports?state=OYO");
+  await page.getByRole("combobox", { name: "Format", exact: true }).selectOption("xlsx");
+  await page.getByRole("combobox", { name: "Group by", exact: true }).selectOption("condition");
+  await page.getByRole("button", { name: "Generate report" }).click();
+  await expect(page.getByText("7 of 7 matched records counted.")).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download report" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("ibedc-dss-report.xlsx");
+});
+
 test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
   test.setTimeout(300_000);
   await page.route("**/api/v1/map/assets.geojson?**", (route) =>

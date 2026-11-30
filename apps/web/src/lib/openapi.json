@@ -817,6 +817,76 @@
         "title": "DistributionMetric",
         "type": "object"
       },
+      "Evidence": {
+        "additionalProperties": false,
+        "description": "Human-readable filters and traceable supporting records.",
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/EvidenceCoverage"
+          },
+          "query_spec": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Query Spec",
+            "type": "string"
+          },
+          "record_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Ids"
+          },
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          }
+        },
+        "required": ["query_spec", "row_count", "coverage"],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "EvidenceCoverage": {
+        "additionalProperties": false,
+        "description": "Record counts used and eligible for the reported result.",
+        "properties": {
+          "note": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "used": {
+            "minimum": 0.0,
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": ["used", "total", "note"],
+        "title": "EvidenceCoverage",
+        "type": "object"
+      },
       "FilterOption": {
         "description": "Identifier and recorded display name for an operational filter option.",
         "properties": {
@@ -967,6 +1037,7 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "JsonValue": {},
       "KpiFilters": {
         "description": "Allowlisted filters shared by Phase 1 analytical services.",
         "properties": {
@@ -1335,6 +1406,45 @@
         "title": "NearbyAssets",
         "type": "object"
       },
+      "Predicate": {
+        "additionalProperties": false,
+        "description": "A scalar equality or bounded membership predicate against a canonical field.",
+        "properties": {
+          "field": {
+            "enum": [
+              "state",
+              "region",
+              "business_hub_id",
+              "feeder_id",
+              "status",
+              "condition",
+              "voltage_level",
+              "feeder_pillar_metering"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "operator": {
+            "enum": ["eq", "in"],
+            "title": "Operator",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": ["field", "operator", "values"],
+        "title": "Predicate",
+        "type": "object"
+      },
       "RatingDistributionRow": {
         "description": "Count at one exact, unconverted recorded rating value.",
         "properties": {
@@ -1370,6 +1480,232 @@
         },
         "required": ["total", "coverage"],
         "title": "RatingMetric",
+        "type": "object"
+      },
+      "ReportRequest": {
+        "additionalProperties": false,
+        "description": "Allowlisted report parameters without free-form content or file paths.",
+        "properties": {
+          "aggregate": {
+            "enum": ["count", "sum_recorded_rating"],
+            "title": "Aggregate",
+            "type": "string"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/Predicate"
+            },
+            "maxItems": 8,
+            "title": "Filters",
+            "type": "array"
+          },
+          "format": {
+            "enum": ["xlsx", "pdf"],
+            "title": "Format",
+            "type": "string"
+          },
+          "group_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "state",
+                  "region",
+                  "business_hub_id",
+                  "feeder_id",
+                  "status",
+                  "condition",
+                  "voltage_level",
+                  "feeder_pillar_metering"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group By"
+          }
+        },
+        "required": ["format", "aggregate"],
+        "title": "ReportRequest",
+        "type": "object"
+      },
+      "ToolData": {
+        "additionalProperties": false,
+        "description": "Bounded result rows and tool-defined summaries.",
+        "properties": {
+          "aggregates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aggregates"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  },
+                  "type": "object"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "total_matches": {
+            "minimum": 0.0,
+            "title": "Total Matches",
+            "type": "integer"
+          }
+        },
+        "required": ["total_matches"],
+        "title": "ToolData",
+        "type": "object"
+      },
+      "ToolEnvelope": {
+        "additionalProperties": false,
+        "description": "One governed tool outcome, including calculation evidence.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ToolData"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "summary": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "tool": {
+            "enum": [
+              "asset_query",
+              "gis_map_filter",
+              "spatial_proximity",
+              "data_quality_inspector",
+              "chart_generator",
+              "report_builder"
+            ],
+            "title": "Tool",
+            "type": "string"
+          },
+          "ui": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToolUI"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": ["ok", "tool", "summary", "data", "evidence"],
+        "title": "ToolEnvelope",
+        "type": "object"
+      },
+      "ToolUI": {
+        "additionalProperties": false,
+        "description": "Optional payload slots whose shapes are refined by their tools.",
+        "properties": {
+          "chart_spec": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chart Spec"
+          },
+          "export": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export"
+          },
+          "map_action": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Action"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table"
+          }
+        },
+        "title": "ToolUI",
         "type": "object"
       },
       "ValidationError": {
@@ -1930,7 +2266,7 @@
     },
     "/api/v1/copilot/exports/{token}": {
       "get": {
-        "description": "Deliver a valid private Excel download for the owning session.",
+        "description": "Deliver a valid private report download for the owning session.",
         "operationId": "download_api_v1_copilot_exports__token__get",
         "parameters": [
           {
@@ -1960,6 +2296,46 @@
         },
         "summary": "Download",
         "tags": ["copilot"]
+      }
+    },
+    "/api/v1/copilot/reports": {
+      "post": {
+        "description": "Generate a governed report without invoking a model.",
+        "operationId": "generate_report_api_v1_copilot_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Report",
+        "tags": ["reports"]
       }
     },
     "/api/v1/copilot/reset": {

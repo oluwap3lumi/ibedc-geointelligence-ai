@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Standalone Reports workspace for governed Excel and PDF downloads without a model call.
+
 - Private Copilot executive PDFs with evidence, grouped counts and snapshot-date footers.
 
 - Private Copilot Excel reports with snapshot, filter and coverage notes and expiring downloads.
