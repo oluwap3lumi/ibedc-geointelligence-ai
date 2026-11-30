@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { V1_MAP_EXTENT } from "../src/lib/map-config";
 
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
   test.setTimeout(90_000);
@@ -322,4 +323,86 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(mapAudit.violations).toEqual([]);
+});
+
+test("zooms a DSS cluster, filters points, and opens the exact register link", async ({ page }) => {
+  test.setTimeout(300_000);
+  const coordinates = [
+    (V1_MAP_EXTENT.xmin + V1_MAP_EXTENT.xmax) / 2,
+    (V1_MAP_EXTENT.ymin + V1_MAP_EXTENT.ymax) / 2,
+  ];
+  await page.route("**/api/v1/filters/options**", (route) =>
+    route.fulfill({
+      json: {
+        states: ["OYO", "OGUN", "KWARA"],
+        regions: [],
+        business_hubs: [],
+        feeders: [],
+        statuses: ["active", "inactive"],
+        conditions: [],
+        voltage_levels: [],
+        feeder_pillar_metering: [],
+      },
+    }),
+  );
+  await page.route("**/api/v1/map/assets.geojson?**", (route) => {
+    const state = new URL(route.request().url()).searchParams.get("state");
+    const features = [1, 2].slice(0, state ? 1 : 2).map((id) => ({
+      type: "Feature",
+      id,
+      geometry: { type: "Point", coordinates },
+      properties: {
+        row_id: id,
+        asset_id: `SYN-${id}`,
+        dss_name: `Synthetic DSS ${id}`,
+        state: id === 1 ? "OYO" : "KWARA",
+        region: "SYNTHETIC",
+        status: "active",
+        condition: "good",
+        voltage_level: "11_kv",
+        feeder_pillar_metering: "unknown",
+      },
+    }));
+    return route.fulfill({
+      json: {
+        type: "FeatureCollection",
+        features,
+        metadata: {
+          total_matches: features.length,
+          mappable_matches: features.length,
+          excluded_invalid_coordinates: 0,
+          viewport_matches: features.length,
+          returned_features: features.length,
+          truncated: false,
+        },
+      },
+    });
+  });
+  await page.goto("/map", { timeout: 180_000 });
+  await expect(page.getByText("2 in view", { exact: true })).toBeVisible({ timeout: 90_000 });
+  const map = page.getByRole("application", {
+    name: "Interactive map of the IBEDC V1 geographic scope",
+  });
+  await map.scrollIntoViewIfNeeded();
+  const bounds = await map.boundingBox();
+  if (!bounds) throw new Error("Map has no rendered bounds");
+  const center = { x: bounds.width / 2, y: bounds.height / 2 };
+  const zoomRequest = page.waitForRequest("**/api/v1/map/assets.geojson?**");
+  await map.click({ position: center });
+  await zoomRequest;
+  await expect(page.getByText("2 in view", { exact: true })).toBeVisible();
+  await page.getByLabel("State", { exact: true }).selectOption("OYO");
+  await expect(page).toHaveURL(/state=OYO/, { timeout: 30_000 });
+  await expect(page.getByText("1 in view", { exact: true })).toBeVisible();
+  await map.click({ position: center });
+  const details = page.getByRole("complementary", { name: "DSS details" });
+  await expect(details.getByRole("heading", { name: "Synthetic DSS 1" })).toBeVisible();
+  await expect(details.getByRole("link", { name: "Open register record" })).toHaveAttribute(
+    "href",
+    /\/assets\?.*row=1/,
+  );
+  await page.getByRole("button", { name: "Select rectangle" }).click();
+  await map.click({ position: { x: center.x - 50, y: center.y - 50 } });
+  await map.click({ position: { x: center.x + 50, y: center.y + 50 } });
+  await expect(page.getByText("1 loaded assets selected · 0 inactive")).toBeVisible();
 });

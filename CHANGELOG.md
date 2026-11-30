@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Populated-map Chromium coverage for cluster zoom, filters, asset details and rectangle selection.
+- Phase 3 validation notes with local map query timings and remaining release checks.
+
 - Full-screen map workspace and PNG snapshots with map attribution and a warning for demo overlays.
 
 - Configurable ArcGIS Enterprise gateway and a documented FeatureServer adapter interface.
