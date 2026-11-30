@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     openai_model: str | None = None
     openai_temperature: float | None = Field(default=None, ge=0, le=2)
     copilot_timeout_seconds: float = Field(default=30, gt=0, le=120)
+    copilot_requests_per_minute: int = Field(default=20, ge=1, le=120)
 
     model_config = SettingsConfigDict(
         env_file=".env",

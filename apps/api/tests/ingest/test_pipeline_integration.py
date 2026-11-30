@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 from pydantic import SecretStr
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.orm import Session
 
@@ -332,6 +332,19 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
             {"value": expected_total, "used": expected_total, "eligible": expected_total}
         ]
         assert len(runner.execute(QuerySpec(limit=1))) == 1
+        assert len(runner.execute(QuerySpec())) == 50
+        with reader_engine.connect() as connection:
+            privileges = connection.execute(
+                text("""
+                SELECT
+                    has_any_column_privilege(current_user, 'asset_dss', 'INSERT,UPDATE'),
+                    has_table_privilege(current_user, 'asset_dss', 'DELETE,TRUNCATE'),
+                    has_any_column_privilege(current_user, 'data_quality_issue', 'INSERT,UPDATE'),
+                    has_table_privilege(current_user, 'data_quality_issue', 'DELETE,TRUNCATE'),
+                    has_column_privilege(current_user, 'asset_dss', 'raw_record', 'SELECT')
+            """)
+            ).one()
+            assert tuple(privileges) == (False, False, False, False, False)
         grouped = run_asset_query(
             '{"aggregate":"sum_recorded_rating","group_by":"state","limit":1}', runner, scope
         )

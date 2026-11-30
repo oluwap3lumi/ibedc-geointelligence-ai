@@ -14,6 +14,8 @@ _STRUCTURED_FIELDS: Final = (
     "status_code",
     "duration_ms",
     "export_id",
+    "tool",
+    "row_count",
 )
 
 

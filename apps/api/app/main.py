@@ -99,6 +99,7 @@ def create_app(
             quality_runner,
             resolved_settings.data_snapshot_date,
             export_store,
+            resolved_settings.copilot_requests_per_minute,
         )
     )
 

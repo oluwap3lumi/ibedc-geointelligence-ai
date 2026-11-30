@@ -2,6 +2,7 @@
 
 import asyncio
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.ai.envelopes import FinalMessage
@@ -106,6 +107,24 @@ def test_record_text_does_not_enter_provider_history() -> None:
     assert label in result.text
     client.post(CHAT, json={"message": "Follow up"})
     assert all(label not in message.content for message in provider.requests[1])
+
+
+def test_request_limit_survives_new_browser_cookies(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 60.0
+    monkeypatch.setattr("app.ai.copilot.monotonic", lambda: now)
+    fake = FakeLLMClient([ModelReply(text="Answer", calls=[])] * 3)
+    settings = Settings(app_env="test", copilot_requests_per_minute=2)
+    app = create_app(settings, llm_client=fake)
+    first = TestClient(app)
+    assert first.post(CHAT, json={"message": "First"}).status_code == 200
+    assert first.post(CHAT, json={"message": "Second"}).status_code == 200
+    second = TestClient(app)
+    response = second.post(CHAT, json={"message": "Third"})
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "60"
+    assert len(fake.requests) == 2
+    now += 60
+    assert second.post(CHAT, json={"message": "Fresh window"}).status_code == 200
 
 
 def test_chat_does_not_dispatch_unregistered_calls() -> None:
