@@ -1,15 +1,20 @@
 """Fixtures-only PostGIS integration test for migration and ingest idempotency."""
 
 import csv
+import json
 import os
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 from openpyxl import Workbook
+from pydantic import SecretStr
 from sqlalchemy import create_engine, func, select
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.orm import Session
 
+from app.ai.envelopes import FinalMessage
+from app.ai.llm import FakeLLMClient, FunctionCall, ModelReply
 from app.ai.query_builder import (
     PointOrigin,
     Predicate,
@@ -21,9 +26,11 @@ from app.ai.tools.asset_query import run_asset_query
 from app.ai.tools.data_quality_inspector import run_data_quality_inspector
 from app.ai.tools.gis_map_filter import run_gis_map_filter
 from app.core.config import Settings
-from app.db.models import AssetDss, StagingDssRaw
+from app.db.models import AssetDss, DataQualityIssue, StagingDssRaw
 from app.ingest.pipeline import ingest_workbook
+from app.main import create_app
 from app.services.assets import AssetFilters, MapBounds, map_assets, measure_distance, nearby_assets
+from app.services.kpis import KpiFilters, get_kpis
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 
@@ -36,6 +43,219 @@ def _fixture_workbook(destination: Path) -> None:
         for row in csv.reader(stream):
             sheet.append(row)
     workbook.save(destination)
+
+
+def _assert_golden_prompts(
+    session: Session, runner: ReadOnlyQueryRunner, settings: Settings, tmp_path: Path
+) -> None:
+    def eq(field: str, value: str) -> dict[str, object]:
+        return {"field": field, "operator": "eq", "values": [value]}
+
+    cases: list[tuple[str, str, dict[str, object]]] = [
+        (
+            "Show all inactive distribution substations in Ogun State.",
+            "asset_query",
+            {"filters": [eq("state", "OGUN"), eq("status", "inactive")]},
+        ),
+        (
+            "Which feeders in Kwara have the highest number of unmetered DSS?",
+            "asset_query",
+            {
+                "filters": [eq("state", "KWARA"), eq("feeder_pillar_metering", "unmetered")],
+                "aggregate": "count",
+                "group_by": "feeder_id",
+            },
+        ),
+        (
+            "Map all 11 kV distribution substations in Oyo with bad equipment conditions.",
+            "gis_map_filter",
+            {"filters": [eq("state", "OYO"), eq("condition", "bad"), eq("voltage_level", "11_kv")]},
+        ),
+        (
+            "Compare installed transformer capacity across Oyo, Ogun and Kwara.",
+            "chart_generator",
+            {"chart_type": "bar", "group_by": "state", "aggregate": "sum_recorded_rating"},
+        ),
+        (
+            "Identify DSS records with invalid coordinates, duplicate IDs or "
+            "missing technical information.",
+            "data_quality_inspector",
+            {"check": "register_integrity"},
+        ),
+        (
+            "Generate an executive PDF report on transformer conditions and metering "
+            "coverage across the three states.",
+            "report_builder",
+            {"format": "pdf", "template": "condition_metering"},
+        ),
+    ]
+    proxy = FakeLLMClient(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name=tool,
+                        call_id=f"golden-{index}",
+                        arguments=json.dumps(args),
+                    )
+                ],
+            )
+            for index, (_, tool, args) in enumerate(cases)
+        ]
+    )
+    app = create_app(
+        settings.model_copy(
+            update={
+                "copilot_export_dir": str(tmp_path / "exports"),
+                "copilot_export_signing_key": SecretStr("synthetic-signing-key-for-golden-tests"),
+            }
+        ),
+        llm_client=proxy,
+        asset_runner=runner,
+        map_runner=runner,
+        proximity_runner=runner,
+        quality_runner=runner,
+    )
+    browser = TestClient(app)
+    results = []
+    for prompt, tool, _ in cases:
+        response = browser.post("/api/v1/copilot/chat", json={"message": prompt})
+        assert response.status_code == 200
+        final = response.text.split("event: final\ndata: ", 1)[1].splitlines()[0]
+        answer = FinalMessage.model_validate_json(final)
+        envelope = answer.envelopes[-1]
+        assert envelope.tool == tool
+        assert envelope.summary in answer.text and envelope.evidence.coverage.note in answer.text
+        results.append(envelope)
+
+    listing, feeders, mapped, chart, quality, report = results
+    scope = AssetDss.state.in_(settings.v1_states)
+    ogun = session.scalars(
+        select(AssetDss.id)
+        .where(AssetDss.state == "OGUN", AssetDss.status == "inactive")
+        .order_by(AssetDss.id)
+    ).all()
+    assert listing.data.total_matches == len(ogun)
+    assert listing.evidence.record_ids == list(ogun[:50])
+    feeder_counts = session.execute(
+        select(AssetDss.feeder_id, func.count())
+        .where(AssetDss.state == "KWARA", AssetDss.feeder_pillar_metering == "unmetered")
+        .group_by(AssetDss.feeder_id)
+    ).all()
+    actual = (feeders.data.aggregates or {}).get("groups")
+    assert isinstance(actual, list)
+    assert {item["group"]: item["value"] for item in actual if isinstance(item, dict)} == dict(
+        (feeder, count) for feeder, count in feeder_counts
+    )
+    oyo = map_assets(
+        session,
+        AssetFilters(state="OYO", condition="bad", voltage_level="11_kv"),
+        MapBounds(xmin=2.5, ymin=4, xmax=15, ymax=14),
+        v1_states=settings.v1_states,
+        limit=50,
+    )
+    assert mapped.evidence.coverage.used == oyo.metadata.mappable_matches
+    assert mapped.evidence.record_ids == [feature.id for feature in oyo.features]
+    assert chart.ui and chart.ui.chart_spec
+    points = chart.ui.chart_spec["points"]
+    assert isinstance(points, list)
+    expected_ratings = {
+        state: get_kpis(session, KpiFilters(states=(state,))).recorded_transformer_rating
+        for state in settings.v1_states
+    }
+    from decimal import Decimal
+
+    for point in points:
+        assert isinstance(point, dict) and isinstance(point["label"], str)
+        expected = expected_ratings[point["label"]]
+        if expected.coverage.used:
+            assert isinstance(point["value"], str)
+            assert Decimal(point["value"]) == expected.total
+        else:
+            assert point["value"] is None
+    issue = DataQualityIssue
+    issue_rows = session.scalars(
+        select(AssetDss.id)
+        .join(
+            issue,
+            (issue.ingest_batch_id == AssetDss.ingest_batch_id)
+            & (issue.source_row == AssetDss.source_row),
+        )
+        .where(
+            scope,
+            issue.rule_id.in_(
+                (
+                    "coordinate_invalid",
+                    "coordinate_zero",
+                    "coordinate_swapped",
+                    "coordinate_out_of_bounds",
+                    "duplicate_asset_id",
+                    "missing_mandatory",
+                )
+            ),
+        )
+    ).all()
+    assert quality.data.total_matches == len(set(issue_rows))
+    assert (quality.data.aggregates or {})["issue_count"] == len(issue_rows)
+    kpis = get_kpis(session, KpiFilters(states=settings.v1_states))
+    assert report.data.total_matches == kpis.total_dss_records
+    for name, expected_coverage in (
+        ("condition", kpis.condition.coverage),
+        ("feeder_pillar_metering", kpis.feeder_pillar_metering.coverage),
+    ):
+        metric = (report.data.aggregates or {})[name]
+        assert isinstance(metric, dict)
+        coverage = metric["coverage"]
+        assert isinstance(coverage, dict)
+        assert (coverage["used"], coverage["eligible"]) == (
+            expected_coverage.used,
+            expected_coverage.eligible,
+        )
+    assert report.ui and report.ui.export
+    download = report.ui.export["download"]
+    assert isinstance(download, dict) and isinstance(download["download_url"], str)
+    pdf = browser.get(download["download_url"])
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF-")
+    proxy.replies.extend(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="asset_query",
+                        call_id="outside",
+                        arguments=json.dumps({"filters": [eq("state", "OSUN")]}),
+                    )
+                ],
+            ),
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="delete_records",
+                        call_id="write",
+                        arguments="{}",
+                    )
+                ],
+            ),
+        ]
+    )
+    negatives = [
+        ("Show DSS in Osun", "The V1 register covers OYO, OGUN, KWARA."),
+        ("Delete these records", "couldn't determine"),
+        ("Estimate transformer loading", "coverage is too sparse"),
+        ("Which demo routes are real?", "illustrative"),
+    ]
+    for prompt, expected_text in negatives:
+        response = browser.post("/api/v1/copilot/chat", json={"message": prompt})
+        payload = response.text.split("event: final\ndata: ", 1)[1].splitlines()[0]
+        final_answer = FinalMessage.model_validate_json(payload)
+        assert expected_text in final_answer.text
+        assert not final_answer.envelopes
 
 
 @pytest.mark.skipif("TEST_DATABASE_URL" not in os.environ, reason="PostGIS test database required")
@@ -150,6 +370,8 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
         assert quality.data.total_matches == expected_total - expected_mappable
         assert quality.evidence.coverage.total == expected_total
         assert quality.evidence.row_count <= 1
+        with Session(engine) as session:
+            _assert_golden_prompts(session, runner, settings, tmp_path)
     finally:
         reader_engine.dispose()
         engine.dispose()

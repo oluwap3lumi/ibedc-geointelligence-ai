@@ -134,6 +134,7 @@ QualityCheck = Literal[
     "invalid_coordinates",
     "inconsistent_classifications",
     "incomplete_survey",
+    "register_integrity",
 ]
 QUALITY_RULES: dict[QualityCheck, tuple[str, ...]] = {
     "missing_fields": ("missing_mandatory",),
@@ -154,6 +155,14 @@ QUALITY_RULES: dict[QualityCheck, tuple[str, ...]] = {
         "voltage_asset_type_mismatch",
     ),
     "incomplete_survey": ("missing_mandatory", "feeder_id_missing", "hub_id_invalid"),
+    "register_integrity": (
+        "missing_mandatory",
+        "duplicate_asset_id",
+        "coordinate_invalid",
+        "coordinate_zero",
+        "coordinate_swapped",
+        "coordinate_out_of_bounds",
+    ),
 }
 
 

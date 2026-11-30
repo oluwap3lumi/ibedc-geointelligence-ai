@@ -113,3 +113,20 @@ All tools will use validated Pydantic inputs, allowlisted parameterized queries,
 access, capped results, coverage metadata, evidence, and auditable filters. The model will never
 receive raw SQL or database write capability. Detailed schemas, negative cases, and golden prompt
 sequences will be documented during Phase 4 after the approved data layer exists.
+
+## Golden prompts
+
+The offline fixture suite scripts the provider calls and verifies the resulting evidence.
+
+| Prompt | Expected sequence | Independent check |
+| --- | --- | --- |
+| Show all inactive distribution substations in Ogun State. | `asset_query` | Scoped inactive count and first 50 register IDs. |
+| Which feeders in Kwara have the highest number of unmetered DSS? | `asset_query` | Grouped unmetered feeder-pillar counts from the register. |
+| Map all 11 kV distribution substations in Oyo with bad equipment conditions. | `gis_map_filter` | Mappable count and IDs from the spatial service. |
+| Compare installed transformer capacity across Oyo, Ogun and Kwara. | `asset_query` → `chart_generator` | Per-state recorded ratings from the KPI service, with unconfirmed units. |
+| Identify DSS records with invalid coordinates, duplicate IDs or missing technical information. | `data_quality_inspector` with `register_integrity` | Direct issue join and distinct affected rows. |
+| Generate an executive PDF report on transformer conditions and metering coverage across the three states. | `asset_query` → `report_builder` | KPI coverage for both measures and a session-bound PDF download. |
+
+Negative cases cover an out-of-scope state, loading analysis with insufficient coverage,
+write intent, demo routes, and instruction-like record text. These tests verify server dispatch
+and evidence with a scripted provider. Live model routing remains outside this suite.

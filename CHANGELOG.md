@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Six offline Copilot golden prompts reconciled against synthetic PostGIS and KPI checks.
+
 - Optional validated map snapshots in standalone PDF reports, with explicit demo labels.
 
 - Combined executive PDF for equipment condition and feeder-pillar metering coverage.

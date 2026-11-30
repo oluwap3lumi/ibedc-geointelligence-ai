@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import secrets
 from collections import OrderedDict
 from collections.abc import AsyncIterator
@@ -35,6 +36,12 @@ from app.services.report_snapshot import MapSnapshotInput, validate_snapshot
 
 COOKIE = "ibedc_copilot_session"
 FALLBACK = "I couldn't determine that from the available data."
+LOADING_REQUEST = re.compile(
+    r"\b(transformer loading|percentage loading|loading percentage|loading\s*%)", re.I
+)
+DEMO_REQUEST = re.compile(
+    r"\b(demo|demonstration)\s+(?:map\s+)?(?:layer|route|network|feeder)", re.I
+)
 
 
 class ChatInput(BaseModel):
@@ -104,6 +111,16 @@ async def complete_turn(
     if runner is None:
         reply = await client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
         return FinalMessage(text=FALLBACK if reply.calls else reply.text.strip()[:4000] or FALLBACK)
+    question = messages[-1].content
+    if LOADING_REQUEST.search(question):
+        return FinalMessage(
+            text=f"{FALLBACK} Recorded loading coverage is too sparse for system-wide analysis."
+        )
+    if DEMO_REQUEST.search(question):
+        return FinalMessage(
+            text="Demo feeder routes and connectivity are illustrative. "
+            "They are excluded from register evidence."
+        )
     tools: tuple[FunctionTool, ...] = (ASSET_QUERY, CHART_GENERATOR)
     if snapshot_date:
         tools = (*tools, REPORT_BUILDER)

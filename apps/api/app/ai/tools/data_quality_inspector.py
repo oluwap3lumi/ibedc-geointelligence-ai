@@ -10,7 +10,9 @@ DATA_QUALITY_INSPECTOR = FunctionTool(
     name="data_quality_inspector",
     description=(
         "Inspect documented DSS flags for missing fields, duplicate IDs, invalid coordinates, "
-        "inconsistent classifications or incomplete survey records. Returns issue counts and a "
+        "inconsistent classifications or incomplete survey records. Use register_integrity "
+        "when asked for missing fields, duplicate IDs and invalid coordinates together. "
+        "Returns issue counts and a "
         "capped sample of supporting register row IDs. Does not verify new source data."
     ),
     parameters=QualitySpec.model_json_schema(),
