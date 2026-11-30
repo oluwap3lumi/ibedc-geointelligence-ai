@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     copilot_enabled: bool = False
     copilot_database_url: SecretStr | None = None
     copilot_query_timeout_ms: int = Field(default=3000, ge=100, le=10_000)
+    copilot_export_signing_key: SecretStr | None = None
+    copilot_export_dir: str = "exports/copilot"
     openai_api_key: SecretStr | None = None
     openai_model: str | None = None
     openai_temperature: float | None = Field(default=None, ge=0, le=2)

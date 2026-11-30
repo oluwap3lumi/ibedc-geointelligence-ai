@@ -23,7 +23,7 @@ class ReportRequest(Contract):
 class DownloadReference(Contract):
     """Reference returned by an authorized export service after generation."""
 
-    download_url: str = Field(pattern=r"^/api/v1/exports/[A-Za-z0-9_-]+$")
+    download_url: str = Field(pattern=r"^/api/v1/copilot/exports/[A-Za-z0-9_.-]+$")
     filename: str = Field(pattern=r"^ibedc-[a-z0-9-]+\.(xlsx|pdf)$")
 
 
@@ -45,7 +45,7 @@ REPORT_BUILDER = FunctionTool(
     description=(
         "Prepare an Excel or PDF DSS report definition from a governed record count or "
         "provisional rating aggregate. Select filters and optional grouping. The export "
-        "engine is pending, so this tool cannot issue a file or download link yet."
+        "service may attach a download when the requested format is configured."
     ),
     parameters=ReportRequest.model_json_schema(),
 )

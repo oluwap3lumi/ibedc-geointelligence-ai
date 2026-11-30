@@ -1,5 +1,7 @@
 """FastAPI application factory and health endpoint."""
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -15,6 +17,7 @@ from app.api.v1.router import router as api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.request_logging import RequestLoggingMiddleware
+from app.services.excel_exports import ExcelExportStore
 
 
 class HealthResponse(BaseModel):
@@ -75,6 +78,12 @@ def create_app(
         map_runner = reader
         proximity_runner = reader
         quality_runner = reader
+    export_store = None
+    if llm_client is not None and resolved_settings.copilot_export_signing_key:
+        export_store = ExcelExportStore(
+            Path(resolved_settings.copilot_export_dir),
+            resolved_settings.copilot_export_signing_key.get_secret_value(),
+        )
     application.include_router(
         create_chat_router(
             llm_client,
@@ -85,6 +94,7 @@ def create_app(
             proximity_runner,
             quality_runner,
             resolved_settings.data_snapshot_date,
+            export_store,
         )
     )
 

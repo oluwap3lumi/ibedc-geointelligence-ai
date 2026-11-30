@@ -39,7 +39,11 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             extra={
                 "request_id": request_id,
                 "method": request.method,
-                "path": request.url.path,
+                "path": (
+                    "/api/v1/copilot/exports/{token}"
+                    if request.url.path.startswith("/api/v1/copilot/exports/")
+                    else request.url.path
+                ),
                 "status_code": response.status_code,
                 "duration_ms": duration_ms,
             },

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EChart } from "@/components/charts/echart";
 import {
   copilotChartOption,
+  copilotDownloadHref,
   readCopilotChart,
   readCopilotMapAction,
   storeCopilotMapAction,
@@ -236,9 +237,21 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
                 {answer.envelopes.map((envelope, index) => {
                   const chart = readCopilotChart(envelope.ui?.chart_spec);
                   const mapAction = readCopilotMapAction(envelope.ui?.map_action);
-                  if (!chart && !mapAction) return null;
+                  const download = apiBase
+                    ? copilotDownloadHref(envelope.ui?.export, apiBase)
+                    : null;
+                  if (!chart && !mapAction && !download) return null;
                   return (
                     <div key={index} className="space-y-2 rounded-lg border p-3">
+                      {download ? (
+                        <a
+                          href={download}
+                          className="text-primary underline"
+                          referrerPolicy="no-referrer"
+                        >
+                          Download Excel report
+                        </a>
+                      ) : null}
                       {chart ? (
                         <figure>
                           <EChart option={copilotChartOption(chart)} label={chart.series} />

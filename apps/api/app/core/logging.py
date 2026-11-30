@@ -13,6 +13,7 @@ _STRUCTURED_FIELDS: Final = (
     "path",
     "status_code",
     "duration_ms",
+    "export_id",
 )
 
 

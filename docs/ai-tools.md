@@ -50,8 +50,12 @@ chart envelope. Labels and values come from the query, and recorded rating units
 
 `report_builder` prepares an Excel or PDF report definition from a governed count or recorded
 rating sum. The response includes the source query envelope, filters, snapshot date, sections
-and coverage. Its export status is `definition_only` and the download reference is empty.
-The reporting-engine task will add file generation, audit and authorized downloads.
+and coverage. Excel report generation is enabled in development when
+`COPILOT_EXPORT_SIGNING_KEY` is set to a private value of at least 32 bytes. Workbooks include
+summary, optional grouped breakdown and Notes & coverage sheets. Downloads expire after five
+minutes and require the issuing browser session. Generation and authorized downloads emit
+structured events with the export ID. Keep `COPILOT_EXPORT_DIR` private and arrange retention
+cleanup for files on disk. PDF requests still return a definition without a download reference.
 
 The web workspace shares one Copilot conversation across route navigation. Use the floating
 Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,

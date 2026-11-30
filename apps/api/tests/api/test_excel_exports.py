@@ -1,0 +1,79 @@
+"""Exercise real workbook generation and download authorization with synthetic data."""
+
+import io
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from pydantic import SecretStr
+
+from app.ai.envelopes import FinalMessage
+from app.ai.llm import FakeLLMClient, FunctionCall, ModelReply
+from app.ai.query_builder import QuerySpec
+from app.core.config import Settings
+from app.main import create_app
+
+
+class SyntheticReportRunner:
+    """Return one synthetic group with a formula-like label."""
+
+    def execute(self, spec: QuerySpec) -> list[dict[str, str | int]]:
+        assert spec.aggregate == "count" and spec.group_by == "region"
+        return [
+            {
+                "group": "=1+1",
+                "value": 7,
+                "used": 7,
+                "eligible": 7,
+                "_total": 7,
+                "_used": 7,
+                "_groups": 1,
+            }
+        ]
+
+
+def test_excel_download_is_session_bound_and_contains_evidence(tmp_path: Path) -> None:
+    fake = FakeLLMClient(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="report_builder",
+                        call_id="report-1",
+                        arguments='{"format":"xlsx","aggregate":"count","group_by":"region"}',
+                    )
+                ],
+            )
+        ]
+    )
+    settings = Settings(
+        app_env="test",
+        copilot_export_dir=str(tmp_path),
+        copilot_export_signing_key=SecretStr("synthetic-signing-key-for-fixture-only"),
+    )
+    app = create_app(settings, llm_client=fake, asset_runner=SyntheticReportRunner())
+    owner = TestClient(app)
+    result = owner.post("/api/v1/copilot/chat", json={"message": "Excel report"})
+    final = result.text.split("event: final\ndata: ", 1)[1].splitlines()[0]
+    report = FinalMessage.model_validate_json(final).envelopes[-1]
+    assert report.ui and report.ui.export
+    download = report.ui.export["download"]
+    assert isinstance(download, dict)
+    url = download["download_url"]
+    assert isinstance(url, str)
+    assert TestClient(app).get(url).status_code == 404
+    last = "0" if url[-1] != "0" else "1"
+    assert owner.get(url[:-1] + last).status_code == 404
+    response = owner.get(url)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "private, no-store"
+    workbook = load_workbook(io.BytesIO(response.content))
+    assert workbook["Summary"]["B2"].value == 7
+    assert workbook["Breakdown"]["A2"].value == "=1+1"
+    assert workbook["Breakdown"]["A2"].data_type == "s"
+    assert workbook["Notes & coverage"]["B2"].value == "2026-10-30"
+    workbook.close()
+    assert owner.post("/api/v1/copilot/reset").status_code == 204
+    assert owner.get(url).status_code == 404

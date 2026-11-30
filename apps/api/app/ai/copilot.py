@@ -8,10 +8,10 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
-from app.ai.envelopes import FinalMessage
+from app.ai.envelopes import FinalMessage, ToolEnvelope, ToolUI
 from app.ai.llm import FunctionTool, LLMClient, Message
 from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS, POLICY
 from app.ai.query_builder import OriginUnavailable, ScopeError
@@ -23,8 +23,9 @@ from app.ai.tools.data_quality_inspector import (
     run_data_quality_inspector,
 )
 from app.ai.tools.gis_map_filter import GIS_MAP_FILTER, MapFilterRunner, run_gis_map_filter
-from app.ai.tools.report_builder import REPORT_BUILDER, run_report_builder
+from app.ai.tools.report_builder import REPORT_BUILDER, ReportDefinition, run_report_builder
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
+from app.services.excel_exports import FILENAME, MIME_TYPE, ExcelExportStore
 
 COOKIE = "ibedc_copilot_session"
 FALLBACK = "I couldn't determine that from the available data."
@@ -43,6 +44,33 @@ def event(name: str, payload: dict[str, object]) -> str:
     return f"event: {name}\ndata: {json.dumps(payload)}\n\n"
 
 
+def _prepare_report(
+    arguments: str,
+    runner: AssetQueryRunner,
+    states: tuple[str, ...],
+    snapshot_date: str,
+    export_store: ExcelExportStore | None,
+    owner: str,
+) -> tuple[ToolEnvelope, ToolEnvelope]:
+    source, report = run_report_builder(arguments, runner, states, snapshot_date)
+    if export_store is None or report.ui is None or report.ui.export is None:
+        return source, report
+    export = report.ui.export
+    definition = ReportDefinition.model_validate_json(json.dumps(export["definition"]))
+    if definition.format != "xlsx":
+        return source, report
+    download = export_store.generate(definition, source, owner)
+    report.summary = f"Excel report ready to download. {source.summary}"
+    report.ui = ToolUI(
+        export={
+            **export,
+            "status": "ready",
+            "download": download.model_dump(mode="json"),
+        }
+    )
+    return source, report
+
+
 async def complete_turn(
     client: LLMClient,
     messages: list[Message],
@@ -52,6 +80,8 @@ async def complete_turn(
     proximity_runner: ProximityRunner | None = None,
     quality_runner: QualityRunner | None = None,
     snapshot_date: str = "",
+    export_store: ExcelExportStore | None = None,
+    owner: str = "",
 ) -> FinalMessage:
     """Dispatch at most one validated tool and render its evidence locally."""
 
@@ -81,7 +111,7 @@ async def complete_turn(
             )
         elif call.name == REPORT_BUILDER.name and snapshot_date:
             source, envelope = await asyncio.to_thread(
-                run_report_builder, call.arguments, runner, states, snapshot_date
+                _prepare_report, call.arguments, runner, states, snapshot_date, export_store, owner
             )
         elif call.name == GIS_MAP_FILTER.name and map_runner is not None:
             envelope = await asyncio.to_thread(
@@ -119,6 +149,7 @@ def create_chat_router(
     proximity_runner: ProximityRunner | None = None,
     quality_runner: QualityRunner | None = None,
     snapshot_date: str = "",
+    export_store: ExcelExportStore | None = None,
 ) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
@@ -130,6 +161,23 @@ def create_chat_router(
         origin = request.headers.get("origin")
         if origin and origin not in request.app.state.copilot_origins:
             raise HTTPException(403, "Origin is not allowed")
+
+    @router.get("/exports/{token}", response_class=FileResponse, tags=["copilot"])
+    async def download(token: str, request: Request) -> FileResponse:
+        """Deliver a valid private Excel download for the owning session."""
+
+        owner = request.cookies.get(COOKIE, "")
+        if export_store is None or owner not in histories:
+            raise HTTPException(404, "Export unavailable")
+        path = await asyncio.to_thread(export_store.resolve, token, owner)
+        if path is None:
+            raise HTTPException(404, "Export unavailable")
+        return FileResponse(
+            path,
+            media_type=MIME_TYPE,
+            filename=FILENAME,
+            headers={"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"},
+        )
 
     @router.post("/reset", status_code=204, tags=["copilot"])
     async def reset(request: Request) -> Response:
@@ -190,6 +238,8 @@ def create_chat_router(
                     proximity_runner,
                     quality_runner,
                     snapshot_date,
+                    export_store,
+                    session_id,
                 )
             )
             try:

@@ -14,6 +14,21 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+export function copilotDownloadHref(value: unknown, apiBase: string): string | null {
+  if (!record(value) || value.status !== "ready" || !record(value.download)) return null;
+  const path = value.download.download_url;
+  if (
+    typeof path !== "string" ||
+    !/^\/api\/v1\/copilot\/exports\/[0-9a-f]{32}\.[0-9]{1,12}\.[0-9a-f]{64}$/.test(path)
+  )
+    return null;
+  try {
+    return new URL(path, new URL(apiBase, window.location.origin)).href;
+  } catch {
+    return null;
+  }
+}
+
 export function readCopilotChart(value: unknown): CopilotChart | null {
   if (!record(value) || (value.type !== "bar" && value.type !== "donut")) return null;
   const { points, series_label: series, unit, coverage_note: note, partial } = value;

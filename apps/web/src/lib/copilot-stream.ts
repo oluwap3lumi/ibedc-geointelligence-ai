@@ -9,7 +9,7 @@ export type CopilotEnvelope = {
   };
   warnings: string[];
   data?: { rows?: unknown; aggregates?: unknown };
-  ui?: { chart_spec?: unknown; map_action?: unknown } | null;
+  ui?: { chart_spec?: unknown; map_action?: unknown; export?: unknown } | null;
 };
 
 export type CopilotAnswer = {

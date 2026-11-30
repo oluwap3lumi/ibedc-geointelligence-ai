@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Private Copilot Excel reports with snapshot, filter and coverage notes and expiring downloads.
+
 - Copilot conversation reset and regeneration, prompt shortcuts, panel sizing and result export.
 
 - Copilot chart rendering and a map action for highlighting loaded DSS records.
