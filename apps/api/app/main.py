@@ -17,7 +17,7 @@ from app.api.v1.router import router as api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.request_logging import RequestLoggingMiddleware
-from app.services.excel_exports import ExcelExportStore
+from app.services.report_exports import ReportExportStore
 
 
 class HealthResponse(BaseModel):
@@ -80,7 +80,7 @@ def create_app(
         quality_runner = reader
     export_store = None
     if llm_client is not None and resolved_settings.copilot_export_signing_key:
-        export_store = ExcelExportStore(
+        export_store = ReportExportStore(
             Path(resolved_settings.copilot_export_dir),
             resolved_settings.copilot_export_signing_key.get_secret_value(),
         )

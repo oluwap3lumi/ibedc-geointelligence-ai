@@ -249,7 +249,7 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
                           className="text-primary underline"
                           referrerPolicy="no-referrer"
                         >
-                          Download Excel report
+                          Download report
                         </a>
                       ) : null}
                       {chart ? (

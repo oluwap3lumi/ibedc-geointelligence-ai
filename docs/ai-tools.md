@@ -55,7 +55,9 @@ and coverage. Excel report generation is enabled in development when
 summary, optional grouped breakdown and Notes & coverage sheets. Downloads expire after five
 minutes and require the issuing browser session. Generation and authorized downloads emit
 structured events with the export ID. Keep `COPILOT_EXPORT_DIR` private and arrange retention
-cleanup for files on disk. PDF requests still return a definition without a download reference.
+cleanup for files on disk. PDF exports use the same settings and private download flow and
+include an executive summary, optional count chart and group table, and filters and coverage.
+See ADR 003 for the renderer choice and font limitations.
 
 The web workspace shares one Copilot conversation across route navigation. Use the floating
 Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,

@@ -1,4 +1,4 @@
-"""Generate private, browser-session-bound Copilot Excel exports."""
+"""Generate private, browser-session-bound Copilot exports."""
 
 import hashlib
 import hmac
@@ -17,11 +17,14 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from app.ai.envelopes import ToolEnvelope
 from app.ai.tools.report_builder import DownloadReference, ReportDefinition
+from app.services.pdf_reports import write_pdf
 
 logger = logging.getLogger("ibedc.exports")
 TTL_SECONDS = 300
-FILENAME = "ibedc-dss-report.xlsx"
-MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+MIME_TYPES = {
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "pdf": "application/pdf",
+}
 TOKEN_PATTERN = re.compile(r"([0-9a-f]{32})\.([0-9]{1,12})\.([0-9a-f]{64})")
 
 
@@ -87,8 +90,8 @@ def write_workbook(path: Path, definition: ReportDefinition, source: ToolEnvelop
     workbook.close()
 
 
-class ExcelExportStore:
-    """Store a private workbook and issue a short-lived signed reference."""
+class ReportExportStore:
+    """Store private reports and issue short-lived signed references."""
 
     def __init__(self, root: Path, signing_key: str) -> None:
         if len(signing_key.encode()) < 32:
@@ -106,21 +109,25 @@ class ExcelExportStore:
     ) -> DownloadReference:
         """Write only to the configured exports directory."""
 
-        if definition.format != "xlsx" or not owner:
-            raise ValueError("Excel export requires a browser session and Excel format")
+        if not owner:
+            raise ValueError("Report export requires a browser session")
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         file_id = secrets.token_hex(16)
-        path = self.root / f"{file_id}.xlsx"
+        path = self.root / f"{file_id}.{definition.format}"
         temporary = self.root / f"{file_id}.tmp"
         try:
-            write_workbook(temporary, definition, source)
+            writer = write_workbook if definition.format == "xlsx" else write_pdf
+            writer(temporary, definition, source)
             temporary.replace(path)
         finally:
             temporary.unlink(missing_ok=True)
         expires = int(time.time()) + TTL_SECONDS
         token = f"{file_id}.{expires}.{self._signature(file_id, expires, owner)}"
         logger.info("copilot_export_created", extra={"export_id": file_id})
-        return DownloadReference(download_url=f"/api/v1/copilot/exports/{token}", filename=FILENAME)
+        return DownloadReference(
+            download_url=f"/api/v1/copilot/exports/{token}",
+            filename=f"ibedc-dss-report.{definition.format}",
+        )
 
     def resolve(self, token: str, owner: str) -> Path | None:
         """Accept an unexpired signature tied to this browser session."""
@@ -134,8 +141,9 @@ class ExcelExportStore:
             signature, self._signature(file_id, expires, owner)
         ):
             return None
-        path = self.root / f"{file_id}.xlsx"
-        if not path.is_file() or path.is_symlink():
-            return None
-        logger.info("copilot_export_download", extra={"export_id": file_id})
-        return path
+        for extension in MIME_TYPES:
+            path = self.root / f"{file_id}.{extension}"
+            if path.is_file() and not path.is_symlink():
+                logger.info("copilot_export_download", extra={"export_id": file_id})
+                return path
+        return None

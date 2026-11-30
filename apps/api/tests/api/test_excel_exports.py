@@ -1,6 +1,8 @@
 """Exercise real workbook generation and download authorization with synthetic data."""
 
 import io
+import re
+import zlib
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -77,3 +79,52 @@ def test_excel_download_is_session_bound_and_contains_evidence(tmp_path: Path) -
     workbook.close()
     assert owner.post("/api/v1/copilot/reset").status_code == 204
     assert owner.get(url).status_code == 404
+
+
+def test_pdf_download_contains_report_evidence(tmp_path: Path) -> None:
+    fake = FakeLLMClient(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="report_builder",
+                        call_id="report-pdf",
+                        arguments='{"format":"pdf","aggregate":"count","group_by":"region"}',
+                    )
+                ],
+            )
+        ]
+    )
+    settings = Settings(
+        app_env="test",
+        copilot_export_dir=str(tmp_path),
+        copilot_export_signing_key=SecretStr("synthetic-signing-key-for-fixture-only"),
+    )
+    app = create_app(settings, llm_client=fake, asset_runner=SyntheticReportRunner())
+    owner = TestClient(app)
+    result = owner.post("/api/v1/copilot/chat", json={"message": "Executive PDF"})
+    final = result.text.split("event: final\ndata: ", 1)[1].splitlines()[0]
+    report = FinalMessage.model_validate_json(final).envelopes[-1]
+    assert report.ui and report.ui.export
+    download = report.ui.export["download"]
+    assert isinstance(download, dict)
+    url = download["download_url"]
+    assert isinstance(url, str)
+    assert TestClient(app).get(url).status_code == 404
+    response = owner.get(url)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content.startswith(b"%PDF-")
+    assert response.content.rstrip().endswith(b"%%EOF")
+    streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", response.content, re.DOTALL)
+    text = b"\n".join(zlib.decompress(stream) for stream in streams)
+    for expected in (
+        b"2026-10-30",
+        b"Matched DSS records: 7",
+        b"Filters and coverage",
+        b"7 of 7 matched register records counted",
+        b"V1 states: OYO",
+    ):
+        assert expected in text
