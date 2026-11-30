@@ -23,6 +23,7 @@ from app.ai.tools.data_quality_inspector import (
     run_data_quality_inspector,
 )
 from app.ai.tools.gis_map_filter import GIS_MAP_FILTER, MapFilterRunner, run_gis_map_filter
+from app.ai.tools.report_builder import REPORT_BUILDER, run_report_builder
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
 
 COOKIE = "ibedc_copilot_session"
@@ -49,6 +50,7 @@ async def complete_turn(
     map_runner: MapFilterRunner | None = None,
     proximity_runner: ProximityRunner | None = None,
     quality_runner: QualityRunner | None = None,
+    snapshot_date: str = "",
 ) -> FinalMessage:
     """Dispatch at most one validated tool and render its evidence locally."""
 
@@ -56,6 +58,8 @@ async def complete_turn(
         reply = await client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
         return FinalMessage(text=FALLBACK if reply.calls else reply.text.strip()[:4000] or FALLBACK)
     tools: tuple[FunctionTool, ...] = (ASSET_QUERY, CHART_GENERATOR)
+    if snapshot_date:
+        tools = (*tools, REPORT_BUILDER)
     if map_runner is not None:
         tools = (*tools, GIS_MAP_FILTER)
     if proximity_runner is not None:
@@ -73,6 +77,10 @@ async def complete_turn(
         elif call.name == CHART_GENERATOR.name:
             source, envelope = await asyncio.to_thread(
                 run_chart_generator, call.arguments, runner, states
+            )
+        elif call.name == REPORT_BUILDER.name and snapshot_date:
+            source, envelope = await asyncio.to_thread(
+                run_report_builder, call.arguments, runner, states, snapshot_date
             )
         elif call.name == GIS_MAP_FILTER.name and map_runner is not None:
             envelope = await asyncio.to_thread(
@@ -109,6 +117,7 @@ def create_chat_router(
     map_runner: MapFilterRunner | None = None,
     proximity_runner: ProximityRunner | None = None,
     quality_runner: QualityRunner | None = None,
+    snapshot_date: str = "",
 ) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
@@ -141,7 +150,14 @@ def create_chat_router(
         async def stream() -> AsyncIterator[str]:
             task = asyncio.create_task(
                 complete_turn(
-                    client, messages, runner, states, map_runner, proximity_runner, quality_runner
+                    client,
+                    messages,
+                    runner,
+                    states,
+                    map_runner,
+                    proximity_runner,
+                    quality_runner,
+                    snapshot_date,
                 )
             )
             try:

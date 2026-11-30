@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Governed Excel and PDF report definitions with source evidence, snapshot and coverage metadata.
+
 - Copilot chart specifications derived from verified grouped query results.
 
 - Governed data-quality inspection with named checks, issue counts and capped supporting IDs.

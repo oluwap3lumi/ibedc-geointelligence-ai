@@ -84,6 +84,7 @@ def create_app(
             map_runner,
             proximity_runner,
             quality_runner,
+            resolved_settings.data_snapshot_date,
         )
     )
 

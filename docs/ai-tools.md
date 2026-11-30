@@ -48,6 +48,11 @@ from that envelope. It supports bar charts and complete count donuts. Bar charts
 truncated groups and preserve missing rating sums as null. A turn returns both the source and
 chart envelope. Labels and values come from the query, and recorded rating units stay unconfirmed.
 
+`report_builder` prepares an Excel or PDF report definition from a governed count or recorded
+rating sum. The response includes the source query envelope, filters, snapshot date, sections
+and coverage. Its export status is `definition_only` and the download reference is empty.
+The reporting-engine task will add file generation, audit and authorized downloads.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.
