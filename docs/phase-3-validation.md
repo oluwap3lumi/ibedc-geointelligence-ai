@@ -51,4 +51,7 @@ Follow-up checks passed formatting, lint, type checking, 27 frontend unit tests 
 Chromium tests. The light-theme reload exposed an existing hydration warning in the theme
 button. The audit and theme persistence assertions passed after React recovered.
 
-The release tag remains pending live verification of the configured IBEDC portal destination.
+The approved portal destination was configured in the ignored local web environment on
+30 November 2026. DNS resolved, but a 20-second HTTPS request from the development workstation
+timed out before receiving an HTTP response. The release tag remains pending a successful
+gateway check from a network that can reach the portal.
