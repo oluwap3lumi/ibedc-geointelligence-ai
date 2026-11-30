@@ -14,9 +14,10 @@ from pydantic import BaseModel, StringConstraints
 from app.ai.envelopes import FinalMessage
 from app.ai.llm import LLMClient, Message
 from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS, POLICY
-from app.ai.query_builder import ScopeError
+from app.ai.query_builder import OriginUnavailable, ScopeError
 from app.ai.tools.asset_query import ASSET_QUERY, AssetQueryRunner, run_asset_query
 from app.ai.tools.gis_map_filter import GIS_MAP_FILTER, MapFilterRunner, run_gis_map_filter
+from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
 
 COOKIE = "ibedc_copilot_session"
 FALLBACK = "I couldn't determine that from the available data."
@@ -40,6 +41,7 @@ async def complete_turn(
     runner: AssetQueryRunner | None,
     states: tuple[str, ...],
     map_runner: MapFilterRunner | None = None,
+    proximity_runner: ProximityRunner | None = None,
 ) -> FinalMessage:
     """Dispatch at most one validated tool and render its evidence locally."""
 
@@ -47,6 +49,8 @@ async def complete_turn(
         reply = await client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
         return FinalMessage(text=FALLBACK if reply.calls else reply.text.strip()[:4000] or FALLBACK)
     tools = (ASSET_QUERY, GIS_MAP_FILTER) if map_runner is not None else (ASSET_QUERY,)
+    if proximity_runner is not None:
+        tools = (*tools, SPATIAL_PROXIMITY)
     reply = await client.respond(messages, instructions=POLICY, tools=tools)
     if len(reply.calls) != 1:
         return FinalMessage(text=FALLBACK)
@@ -58,10 +62,16 @@ async def complete_turn(
             envelope = await asyncio.to_thread(
                 run_gis_map_filter, call.arguments, map_runner, states
             )
+        elif call.name == SPATIAL_PROXIMITY.name and proximity_runner is not None:
+            envelope = await asyncio.to_thread(
+                run_spatial_proximity, call.arguments, proximity_runner, states
+            )
         else:
             return FinalMessage(text=FALLBACK)
     except ScopeError:
         return FinalMessage(text=f"The V1 register covers {', '.join(states)}.")
+    except OriginUnavailable as error:
+        return FinalMessage(text=str(error))
     except ValueError:
         return FinalMessage(text=FALLBACK)
     return FinalMessage(
@@ -77,6 +87,7 @@ def create_chat_router(
     runner: AssetQueryRunner | None = None,
     states: tuple[str, ...] = (),
     map_runner: MapFilterRunner | None = None,
+    proximity_runner: ProximityRunner | None = None,
 ) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
@@ -107,7 +118,9 @@ def create_chat_router(
         active.add(session_id)
 
         async def stream() -> AsyncIterator[str]:
-            task = asyncio.create_task(complete_turn(client, messages, runner, states, map_runner))
+            task = asyncio.create_task(
+                complete_turn(client, messages, runner, states, map_runner, proximity_runner)
+            )
             try:
                 yield event("ready", {})
                 async with asyncio.timeout(timeout):

@@ -221,7 +221,9 @@ class DistanceMeasurement(BaseModel):
     distance_metres: float
 
 
-def _geography_point(longitude: float, latitude: float) -> Any:
+def geography_point(longitude: float, latitude: float) -> Any:
+    """Build a WGS84 geography point from decimal degrees."""
+
     return func.geography(func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), 4326))
 
 
@@ -231,7 +233,7 @@ def measure_distance(
     """Measure straight-line geodesic distance in metres."""
 
     distance = session.execute(
-        select(func.ST_Distance(_geography_point(*start), _geography_point(*end)))
+        select(func.ST_Distance(geography_point(*start), geography_point(*end)))
     ).scalar_one()
     return DistanceMeasurement(distance_metres=distance)
 
@@ -245,7 +247,7 @@ def nearby_assets(
 ) -> NearbyAssets:
     """Return up to 50 nearest valid DSS records in the requested radius."""
 
-    point = _geography_point(*origin)
+    point = geography_point(*origin)
     location = func.geography(AssetDss.geom)
     distance = func.ST_Distance(location, point).label("distance_metres")
     rows = (

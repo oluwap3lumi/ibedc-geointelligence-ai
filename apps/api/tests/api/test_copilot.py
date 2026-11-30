@@ -6,7 +6,14 @@ from fastapi.testclient import TestClient
 
 from app.ai.envelopes import FinalMessage
 from app.ai.llm import FakeLLMClient, FunctionCall, FunctionTool, Message, ModelReply
-from app.ai.query_builder import MapFilterSpec, MapMatches, QuerySpec
+from app.ai.query_builder import (
+    MapFilterSpec,
+    MapMatches,
+    ProximityMatches,
+    ProximityRow,
+    ProximitySpec,
+    QuerySpec,
+)
 from app.core.config import Settings
 from app.main import create_app
 
@@ -176,3 +183,54 @@ def test_gis_map_filter_sse_returns_mappability_and_action() -> None:
         "filters": [],
         "truncated": True,
     }
+
+
+def test_proximity_dispatch_and_unavailable_hub() -> None:
+    class Runner:
+        calls = 0
+
+        def execute(self, spec: QuerySpec) -> list[dict[str, int]]:
+            raise AssertionError("Unexpected asset query")
+
+        def proximity(self, spec: ProximitySpec) -> ProximityMatches:
+            self.calls += 1
+            assert spec.radius_metres == 1000
+            return ProximityMatches(
+                eligible=4,
+                mappable=3,
+                total_matches=1,
+                rows=[ProximityRow(row_id=7, distance_metres=125)],
+            )
+
+    runner = Runner()
+    calls = [
+        '{"origin":{"kind":"point","longitude":4,"latitude":7},"radius_metres":1000}',
+        '{"origin":{"kind":"hub","business_hub_id":"SYN"}}',
+    ]
+    fake = FakeLLMClient(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="spatial_proximity",
+                        call_id="call_1",
+                        arguments=args,
+                    )
+                ],
+            )
+            for args in calls
+        ]
+    )
+    app = create_app(
+        Settings(app_env="test"), llm_client=fake, asset_runner=runner, proximity_runner=runner
+    )
+    client = TestClient(app)
+    response = client.post(CHAT, json={"message": "Nearby assets"})
+    final = response.text.split("event: final\ndata: ", maxsplit=1)[1].splitlines()[0]
+    answer = FinalMessage.model_validate_json(final)
+    assert answer.envelopes[0].data.rows == [{"row_id": 7, "distance_metres": 125}]
+    assert answer.envelopes[0].evidence.coverage.total == 4
+    assert "Hub coordinates are unavailable" in client.post(CHAT, json={"message": "Near hub"}).text
+    assert runner.calls == 1

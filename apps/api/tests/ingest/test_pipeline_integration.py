@@ -10,7 +10,13 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.orm import Session
 
-from app.ai.query_builder import Predicate, QuerySpec, ReadOnlyQueryRunner
+from app.ai.query_builder import (
+    PointOrigin,
+    Predicate,
+    ProximitySpec,
+    QuerySpec,
+    ReadOnlyQueryRunner,
+)
 from app.ai.tools.asset_query import run_asset_query
 from app.ai.tools.gis_map_filter import run_gis_map_filter
 from app.core.config import Settings
@@ -123,6 +129,16 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
         assert highlight.ui is not None and highlight.ui.map_action is not None
         assert highlight.ui.map_action["truncated"] is True
         assert highlight.ui.map_action["bounds"] is not None
+        proximity = runner.proximity(
+            ProximitySpec(
+                origin=PointOrigin(kind="point", longitude=origin[0], latitude=origin[1]),
+                radius_metres=1,
+                filters=spec.filters,
+            )
+        )
+        assert proximity.total_matches == nearby.total
+        assert proximity.rows[0].distance_metres == 0
+        assert proximity.eligible == expected_total
     finally:
         reader_engine.dispose()
         engine.dispose()

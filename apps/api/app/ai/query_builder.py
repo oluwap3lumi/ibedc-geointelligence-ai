@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.db.models import AssetDss
 from app.db.session import create_database_engine
+from app.services.assets import geography_point
 
 FieldName = Literal[
     "state",
@@ -73,6 +74,58 @@ class MapMatches(BaseModel):
     mappable: int
     row_ids: list[int]
     bounds: tuple[float, float, float, float] | None
+
+
+class PointOrigin(BaseModel):
+    """An explicit WGS84 search origin."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    kind: Literal["point"]
+    longitude: float = Field(ge=2.5, le=15)
+    latitude: float = Field(ge=4, le=14)
+
+
+class AssetOrigin(BaseModel):
+    """A DSS identifier resolved to one scoped register row."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    kind: Literal["asset"]
+    asset_id: FilterValue
+
+
+class HubOrigin(BaseModel):
+    """A requested hub origin, pending authoritative hub coordinates."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    kind: Literal["hub"]
+    business_hub_id: FilterValue
+
+
+class ProximitySpec(MapFilterSpec):
+    """Search targets within a radius, or retrieve the nearest targets."""
+
+    origin: Annotated[PointOrigin | AssetOrigin | HubOrigin, Field(discriminator="kind")]
+    radius_metres: float | None = Field(default=None, gt=0, le=100_000)
+
+
+class ProximityRow(BaseModel):
+    """A scoped target row and its geodesic distance in metres."""
+
+    row_id: int
+    distance_metres: float = Field(ge=0, allow_inf_nan=False)
+
+
+class ProximityMatches(BaseModel):
+    """Counts for eligible targets plus bounded nearest rows."""
+
+    eligible: int
+    mappable: int
+    total_matches: int
+    rows: list[ProximityRow]
+
+
+class OriginUnavailable(ValueError):
+    """The origin is missing, unmappable or ambiguous in the source."""
 
 
 def _conditions(filters: list[Predicate], v1_states: tuple[str, ...]) -> list[ColumnElement[bool]]:
@@ -193,6 +246,57 @@ class ReadOnlyQueryRunner:
             mappable=stats[1],
             row_ids=ids,
             bounds=(stats[2], stats[3], stats[4], stats[5]) if stats[1] else None,
+        )
+
+    def proximity(self, spec: ProximitySpec) -> ProximityMatches:
+        """Rank valid targets by PostGIS geodesic distance."""
+
+        states = self.settings.v1_states
+        conditions = _conditions(spec.filters, states)
+        geom = AssetDss.geom
+        if isinstance(spec.origin, HubOrigin):
+            raise OriginUnavailable(
+                "Hub coordinates are unavailable. Supply a point or DSS asset ID."
+            )
+        with self._session() as session:
+            if isinstance(spec.origin, AssetOrigin):
+                origins = session.execute(
+                    select(AssetDss.id, func.ST_X(geom), func.ST_Y(geom))
+                    .where(AssetDss.state.in_(states), AssetDss.asset_id == spec.origin.asset_id)
+                    .limit(2)
+                ).all()
+                if len(origins) != 1 or origins[0][1] is None or origins[0][2] is None:
+                    raise OriginUnavailable("Use a unique V1 asset ID with valid coordinates.")
+                origin_id, longitude, latitude = origins[0]
+                conditions.append(AssetDss.id != origin_id)
+            else:
+                longitude, latitude = spec.origin.longitude, spec.origin.latitude
+            point = geography_point(longitude, latitude)
+            location = func.geography(geom)
+            eligible, mappable = session.execute(
+                select(func.count(), func.count(geom)).where(*conditions)
+            ).one()
+            conditions.append(geom.is_not(None))
+            if spec.radius_metres is not None:
+                conditions.append(func.ST_DWithin(location, point, spec.radius_metres))
+            distance = func.ST_Distance(location, point).label("distance_metres")
+            result = (
+                session.execute(
+                    select(
+                        AssetDss.id.label("row_id"), distance, func.count().over().label("total")
+                    )
+                    .where(*conditions)
+                    .order_by(distance, AssetDss.id)
+                    .limit(spec.limit)
+                )
+                .mappings()
+                .all()
+            )
+        return ProximityMatches(
+            eligible=eligible,
+            mappable=mappable,
+            total_matches=result[0]["total"] if result else 0,
+            rows=[ProximityRow.model_validate(dict(row)) for row in result],
         )
 
     @contextmanager

@@ -9,6 +9,7 @@ from app.ai.llm import LLMClient, OpenAIResponsesClient
 from app.ai.query_builder import ReadOnlyQueryRunner
 from app.ai.tools.asset_query import AssetQueryRunner
 from app.ai.tools.gis_map_filter import MapFilterRunner
+from app.ai.tools.spatial_proximity import ProximityRunner
 from app.api.v1.router import router as api_v1_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
@@ -29,6 +30,7 @@ def create_app(
     llm_client: LLMClient | None = None,
     asset_runner: AssetQueryRunner | None = None,
     map_runner: MapFilterRunner | None = None,
+    proximity_runner: ProximityRunner | None = None,
 ) -> FastAPI:
     """Build the API from validated settings for runtime and tests."""
 
@@ -69,6 +71,7 @@ def create_app(
         reader = ReadOnlyQueryRunner.from_settings(resolved_settings)
         asset_runner = reader
         map_runner = reader
+        proximity_runner = reader
     application.include_router(
         create_chat_router(
             llm_client,
@@ -76,6 +79,7 @@ def create_app(
             asset_runner,
             resolved_settings.v1_states,
             map_runner,
+            proximity_runner,
         )
     )
 

@@ -30,6 +30,13 @@ south, east, north. Bounds cover all mappable matches. If none are mappable, the
 coverage without a map action. Rerun the reader provisioning script to grant an existing role
 access to validated geometry. The Copilot UI will consume the map action in a later task.
 
+`spatial_proximity` accepts a WGS84 point or an exact, unique V1 DSS asset ID with valid
+coordinates. It returns up to 50 nearest rows, ordered by geodesic distance in metres. An
+optional radius can be up to 100,000 metres. Asset-origin searches exclude the origin row.
+Coverage counts all filtered targets before the distance cutoff. Hub origins require an
+authoritative hub location source, which is unavailable. Rerun reader provisioning to grant
+the normalized asset ID used for origin lookup.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.
