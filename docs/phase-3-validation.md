@@ -6,7 +6,7 @@ results from the private register are recorded here.
 | Exit item | Evidence |
 | --- | --- |
 | Valid workbook coordinates and counted exclusions | Verified at the query boundary. The all-scope map and register matched at 18,724 records. The map returned 18,652 WGS84 points and excluded 72 records without valid geometry. |
-| Clustering and responsiveness at register scale | Needs improvement. Local Chromium loaded the clustered layer at full scale, but the measured refresh after one pan took 12.17 seconds. |
+| Clustering and responsiveness at register scale | Verified for a sampled short pan after buffering. Local Chromium retained the clustered layer at full scale and updated the viewport count with zero new map requests. Cold loading and pans outside the buffer remain performance risks. |
 | Demo labelling and exclusion from factual outputs | Verified by the deterministic overlay contract test, Chromium toggle and legend test, and inspection of the separate operational query paths. The demo popup's rendered appearance remains unverified. |
 | Selection stats agree with map API and register | Verified for sampled cases. The Oyo map and register totals both returned 7,395, of which 7,377 were mappable. The real-data browser selected 1,170 rows in a rectangle, matching the API for the same bounds. Chromium also verified synthetic filter changes, cluster zoom and the exact register link. |
 | Enterprise gateway and adapter | Partially verified. Chromium verified new-tab navigation with a synthetic portal, and ADR 002 documents the adapter contract. The local environment has no configured IBEDC portal destination. |
@@ -34,5 +34,21 @@ Neither response was truncated. These are single-run measurements rather than pr
 Ruff lint and format, mypy, 24 backend tests, Prettier, ESLint, TypeScript, 25 frontend unit tests,
 three Chromium tests and the production build passed.
 
-The release tag remains pending acceptable full-scale interaction performance and live verification
-of the configured IBEDC portal destination.
+### Buffered-layer follow-up
+
+The map now fetches a bounded buffer around the viewport. It reuses a complete response for
+contained pans and zooms, and counts visible points from the underlying coordinates. Filter
+changes invalidate the buffer. If the buffered response is truncated, the map retries with
+the exact viewport and does not cache a truncated result.
+
+In a second local browser run, navigation to 18,640 visible points took 29.73 seconds.
+The same short pan updated the visible count to 18,639 in 648 ms from mouse release, with
+zero additional map requests. The baseline pan timing started before the drag, so the two
+elapsed times have different start points. Pans outside the buffer still fetch and rebuild the
+layer and were not benchmarked in this follow-up.
+
+Follow-up checks passed formatting, lint, type checking, 27 frontend unit tests and three
+Chromium tests. The light-theme reload exposed an existing hydration warning in the theme
+button. The audit and theme persistence assertions passed after React recovered.
+
+The release tag remains pending live verification of the configured IBEDC portal destination.

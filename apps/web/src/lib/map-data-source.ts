@@ -10,6 +10,36 @@ export type MapBounds = {
 
 export type MapFeatureCollection = components["schemas"]["MapFeatureCollection"];
 
+export function bufferMapBounds(bounds: MapBounds): MapBounds {
+  const horizontal = (bounds.xmax - bounds.xmin) / 4;
+  const vertical = (bounds.ymax - bounds.ymin) / 4;
+  return {
+    xmin: Math.max(2.5, bounds.xmin - horizontal),
+    ymin: Math.max(4, bounds.ymin - vertical),
+    xmax: Math.min(15, bounds.xmax + horizontal),
+    ymax: Math.min(14, bounds.ymax + vertical),
+  };
+}
+
+export function containsMapBounds(outer: MapBounds, inner: MapBounds): boolean {
+  return (
+    outer.xmin <= inner.xmin &&
+    outer.ymin <= inner.ymin &&
+    outer.xmax >= inner.xmax &&
+    outer.ymax >= inner.ymax
+  );
+}
+
+export function countMapPoints(result: MapFeatureCollection, bounds: MapBounds): number {
+  return result.features.filter(
+    ({
+      geometry: {
+        coordinates: [x, y],
+      },
+    }) => x >= bounds.xmin && x <= bounds.xmax && y >= bounds.ymin && y <= bounds.ymax,
+  ).length;
+}
+
 export type MapDataRequest = {
   bounds: MapBounds;
   filters: FilterState;

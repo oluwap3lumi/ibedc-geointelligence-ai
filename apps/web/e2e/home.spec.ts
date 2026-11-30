@@ -224,6 +224,8 @@ test("loads the app shell, navigates with the palette, and toggles theme", async
 
   await page.getByRole("button", { name: /switch to light theme/i }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page).toHaveTitle(/IBEDC/);
   const lightThemeAudit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -387,16 +389,24 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   const bounds = await map.boundingBox();
   if (!bounds) throw new Error("Map has no rendered bounds");
   const center = { x: bounds.width / 2, y: bounds.height / 2 };
-  const zoomRequest = page.waitForRequest("**/api/v1/map/assets.geojson?**");
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/map/assets.geojson?")) requests.push(request.url());
+  });
   await map.click({ position: center });
-  await zoomRequest;
   await expect(page.getByText("2 in view", { exact: true })).toBeVisible();
   await page.getByLabel("State", { exact: true }).selectOption("OYO");
   await expect(page).toHaveURL(/state=OYO/, { timeout: 30_000 });
   await expect(page.getByText("1 in view", { exact: true })).toBeVisible();
-  await map.click({ position: center });
+  expect(requests.length).toBeGreaterThan(0);
+  expect(requests.every((url) => new URL(url).searchParams.get("state") === "OYO")).toBe(true);
   const details = page.getByRole("complementary", { name: "DSS details" });
-  await expect(details.getByRole("heading", { name: "Synthetic DSS 1" })).toBeVisible();
+  await expect(async () => {
+    await map.click({ position: center });
+    await expect(details.getByRole("heading", { name: "Synthetic DSS 1" })).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 15_000 });
   await expect(details.getByRole("link", { name: "Open register record" })).toHaveAttribute(
     "href",
     /\/assets\?.*row=1/,

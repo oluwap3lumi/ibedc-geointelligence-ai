@@ -7,7 +7,14 @@ import { getArcGisMapConfig, V1_MAP_EXTENT } from "@/lib/map-config";
 import { useFilters } from "@/components/filters/filter-provider";
 import { FilterBar } from "@/components/filters/filter-bar";
 import type GeoJSONLayer from "@arcgis/core/layers/GeoJSONLayer.js";
-import { ApiGeoJsonDataSource, type MapFeatureCollection } from "@/lib/map-data-source";
+import {
+  ApiGeoJsonDataSource,
+  bufferMapBounds,
+  containsMapBounds,
+  countMapPoints,
+  type MapBounds,
+  type MapFeatureCollection,
+} from "@/lib/map-data-source";
 import type MapView from "@arcgis/core/views/MapView.js";
 import { captureMapSnapshot } from "@/lib/map-snapshot";
 import { useQuery } from "@tanstack/react-query";
@@ -369,6 +376,7 @@ export function MapWorkspace() {
     let request: AbortController | undefined;
     let cleanupLayer: (() => void) | undefined;
     let unwatch: (() => void) | undefined;
+    let cached: { bounds: MapBounds; result: MapFeatureCollection } | undefined;
     void Promise.all([
       import("@arcgis/core/layers/GeoJSONLayer.js"),
       import("@arcgis/core/core/reactiveUtils.js"),
@@ -381,11 +389,7 @@ export function MapWorkspace() {
           async (extent) => {
             request?.abort();
             if (!extent) return;
-            cleanupLayer?.();
-            cleanupLayer = undefined;
-            featuresRef.current = [];
             setAsset(undefined);
-            setCoverage(undefined);
             setLayerError(false);
             const geographic = extent.spatialReference.isWebMercator
               ? webMercatorToGeographic(extent)
@@ -411,10 +415,30 @@ export function MapWorkspace() {
               });
               return;
             }
+            if (cached && containsMapBounds(cached.bounds, bounds)) {
+              const count = countMapPoints(cached.result, bounds);
+              setCoverage({
+                ...cached.result.metadata,
+                viewport_matches: count,
+                returned_features: count,
+              });
+              return;
+            }
+            cleanupLayer?.();
+            cleanupLayer = undefined;
+            cached = undefined;
+            featuresRef.current = [];
+            setCoverage(undefined);
             const controller = new AbortController();
             request = controller;
             try {
-              const result = await source.load({ bounds, filters }, controller.signal);
+              let fetchedBounds = bufferMapBounds(bounds);
+              let result = await source.load({ bounds: fetchedBounds, filters }, controller.signal);
+              if (controller.signal.aborted) return;
+              if (result.metadata.truncated) {
+                fetchedBounds = bounds;
+                result = await source.load({ bounds, filters }, controller.signal);
+              }
               if (controller.signal.aborted) return;
               if (result.features.length) {
                 const url = URL.createObjectURL(
@@ -446,7 +470,15 @@ export function MapWorkspace() {
               }
               if (!controller.signal.aborted) {
                 featuresRef.current = result.features;
-                setCoverage(result.metadata);
+                if (!result.metadata.truncated) cached = { bounds: fetchedBounds, result };
+                const count = countMapPoints(result, bounds);
+                setCoverage({
+                  ...result.metadata,
+                  returned_features: count,
+                  viewport_matches: result.metadata.truncated
+                    ? result.metadata.viewport_matches
+                    : count,
+                });
               }
             } catch {
               if (!controller.signal.aborted) {

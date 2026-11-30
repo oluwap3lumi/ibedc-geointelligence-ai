@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- Reuse the loaded DSS layer on short pans and zooms, with viewport counts calculated from the
+  complete buffered result.
+
 ### Added
 
 - Populated-map Chromium coverage for cluster zoom, filters, asset details and rectangle selection.
