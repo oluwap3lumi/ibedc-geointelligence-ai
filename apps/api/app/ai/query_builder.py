@@ -1,5 +1,7 @@
 """Allowlisted DSS queries for future governed Copilot tools."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -56,15 +58,28 @@ class QuerySpec(BaseModel):
     limit: int = Field(default=50, ge=1, le=50)
 
 
-def build_query(spec: QuerySpec, v1_states: tuple[str, ...]) -> Select[Any]:
-    """Compile a typed specification into a parameterized SQLAlchemy statement."""
+class MapFilterSpec(BaseModel):
+    """Allowlisted filters for a bounded map highlight action."""
 
-    if spec.group_by is not None and spec.aggregate is None:
-        raise ValueError("Grouping requires an aggregate")
+    model_config = ConfigDict(extra="forbid", strict=True)
+    filters: list[Predicate] = Field(default_factory=list, max_length=8)
+    limit: int = Field(default=50, ge=1, le=50)
+
+
+class MapMatches(BaseModel):
+    """Database evidence and bounded row IDs for a map filter."""
+
+    total: int
+    mappable: int
+    row_ids: list[int]
+    bounds: tuple[float, float, float, float] | None
+
+
+def _conditions(filters: list[Predicate], v1_states: tuple[str, ...]) -> list[ColumnElement[bool]]:
     if not v1_states:
         raise ValueError("V1 scope is required")
     conditions: list[ColumnElement[bool]] = [AssetDss.state.in_(v1_states)]
-    for predicate in spec.filters:
+    for predicate in filters:
         values = predicate.values
         if predicate.field == "state":
             values = [value.upper() for value in values]
@@ -77,6 +92,15 @@ def build_query(spec: QuerySpec, v1_states: tuple[str, ...]) -> Select[Any]:
             conditions.append(column == values[0])
         else:
             conditions.append(column.in_(values))
+    return conditions
+
+
+def build_query(spec: QuerySpec, v1_states: tuple[str, ...]) -> Select[Any]:
+    """Compile a typed specification into a parameterized SQLAlchemy statement."""
+
+    if spec.group_by is not None and spec.aggregate is None:
+        raise ValueError("Grouping requires an aggregate")
+    conditions = _conditions(spec.filters, v1_states)
 
     if spec.aggregate is None:
         return (
@@ -136,8 +160,45 @@ class ReadOnlyQueryRunner:
         """Apply a transaction statement timeout and fail closed on excess privileges."""
 
         statement = build_query(spec, self.settings.v1_states)
+        with self._session() as session:
+            return [dict(row) for row in session.execute(statement).mappings()]
+
+    def map_filter(self, spec: MapFilterSpec) -> MapMatches:
+        """Count all matches and return valid geometry bounds with capped row IDs."""
+
+        conditions = _conditions(spec.filters, self.settings.v1_states)
+        geom = AssetDss.geom
+        x, y = func.ST_X(geom), func.ST_Y(geom)
+        with self._session() as session:
+            stats = session.execute(
+                select(
+                    func.count(),
+                    func.count(geom),
+                    func.min(x),
+                    func.min(y),
+                    func.max(x),
+                    func.max(y),
+                ).where(*conditions)
+            ).one()
+            ids = list(
+                session.scalars(
+                    select(AssetDss.id)
+                    .where(*conditions, geom.is_not(None))
+                    .order_by(AssetDss.id)
+                    .limit(spec.limit)
+                )
+            )
+        return MapMatches(
+            total=stats[0],
+            mappable=stats[1],
+            row_ids=ids,
+            bounds=(stats[2], stats[3], stats[4], stats[5]) if stats[1] else None,
+        )
+
+    @contextmanager
+    def _session(self) -> Iterator[Session]:
         with Session(self.engine) as session, session.begin():
-            session.execute(text("SET TRANSACTION READ ONLY"))
+            session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
             session.execute(
                 select(
                     func.set_config(
@@ -164,4 +225,4 @@ class ReadOnlyQueryRunner:
             )
             if authorized is not True:
                 raise PermissionError("Copilot database role has not been configured safely")
-            return [dict(row) for row in session.execute(statement).mappings()]
+            yield session

@@ -23,6 +23,13 @@ query, and renders the answer directly from the result and evidence. Database ro
 rendered answer are kept out of provider context. Unsupported calls, invalid arguments and
 provider replies without a call yield the evidence-unavailable response in this slice.
 
+`gis_map_filter` accepts the same canonical predicates and an optional highlight limit up to 50.
+The envelope reports total matches, mappable matches and invalid-coordinate exclusions. Its
+`highlight_dss` action includes capped register row IDs, filters and WGS84 bounds ordered west,
+south, east, north. Bounds cover all mappable matches. If none are mappable, the response carries
+coverage without a map action. Rerun the reader provisioning script to grant an existing role
+access to validated geometry. The Copilot UI will consume the map action in a later task.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

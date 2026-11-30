@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.query_builder import Predicate, QuerySpec, ReadOnlyQueryRunner
 from app.ai.tools.asset_query import run_asset_query
+from app.ai.tools.gis_map_filter import run_gis_map_filter
 from app.core.config import Settings
 from app.db.models import AssetDss, StagingDssRaw
 from app.ingest.pipeline import ingest_workbook
@@ -111,6 +112,17 @@ def test_synthetic_ingest_is_idempotent(tmp_path: Path) -> None:
         assert grouped.evidence.row_count == 1
         assert grouped.evidence.coverage.used <= grouped.evidence.coverage.total
         assert "Group output was capped." in grouped.warnings
+        highlight = run_gis_map_filter(
+            '{"filters":[{"field":"state","operator":"eq","values":["OYO"]}],"limit":1}',
+            runner,
+            scope,
+        )
+        assert highlight.data.total_matches == expected_total
+        assert highlight.evidence.coverage.used == expected_mappable
+        assert highlight.evidence.record_ids == [result.features[0].id]
+        assert highlight.ui is not None and highlight.ui.map_action is not None
+        assert highlight.ui.map_action["truncated"] is True
+        assert highlight.ui.map_action["bounds"] is not None
     finally:
         reader_engine.dispose()
         engine.dispose()

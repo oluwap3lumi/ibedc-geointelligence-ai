@@ -16,6 +16,7 @@ from app.ai.llm import LLMClient, Message
 from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS, POLICY
 from app.ai.query_builder import ScopeError
 from app.ai.tools.asset_query import ASSET_QUERY, AssetQueryRunner, run_asset_query
+from app.ai.tools.gis_map_filter import GIS_MAP_FILTER, MapFilterRunner, run_gis_map_filter
 
 COOKIE = "ibedc_copilot_session"
 FALLBACK = "I couldn't determine that from the available data."
@@ -38,19 +39,27 @@ async def complete_turn(
     messages: list[Message],
     runner: AssetQueryRunner | None,
     states: tuple[str, ...],
+    map_runner: MapFilterRunner | None = None,
 ) -> FinalMessage:
-    """Dispatch at most one validated asset query and render its evidence locally."""
+    """Dispatch at most one validated tool and render its evidence locally."""
 
     if runner is None:
         reply = await client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
         return FinalMessage(text=FALLBACK if reply.calls else reply.text.strip()[:4000] or FALLBACK)
-    reply = await client.respond(messages, instructions=POLICY, tools=(ASSET_QUERY,))
-    if len(reply.calls) != 1 or reply.calls[0].name != ASSET_QUERY.name:
+    tools = (ASSET_QUERY, GIS_MAP_FILTER) if map_runner is not None else (ASSET_QUERY,)
+    reply = await client.respond(messages, instructions=POLICY, tools=tools)
+    if len(reply.calls) != 1:
         return FinalMessage(text=FALLBACK)
+    call = reply.calls[0]
     try:
-        envelope = await asyncio.to_thread(
-            run_asset_query, reply.calls[0].arguments, runner, states
-        )
+        if call.name == ASSET_QUERY.name:
+            envelope = await asyncio.to_thread(run_asset_query, call.arguments, runner, states)
+        elif call.name == GIS_MAP_FILTER.name and map_runner is not None:
+            envelope = await asyncio.to_thread(
+                run_gis_map_filter, call.arguments, map_runner, states
+            )
+        else:
+            return FinalMessage(text=FALLBACK)
     except ScopeError:
         return FinalMessage(text=f"The V1 register covers {', '.join(states)}.")
     except ValueError:
@@ -67,6 +76,7 @@ def create_chat_router(
     timeout: float,
     runner: AssetQueryRunner | None = None,
     states: tuple[str, ...] = (),
+    map_runner: MapFilterRunner | None = None,
 ) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
@@ -97,7 +107,7 @@ def create_chat_router(
         active.add(session_id)
 
         async def stream() -> AsyncIterator[str]:
-            task = asyncio.create_task(complete_turn(client, messages, runner, states))
+            task = asyncio.create_task(complete_turn(client, messages, runner, states, map_runner))
             try:
                 yield event("ready", {})
                 async with asyncio.timeout(timeout):

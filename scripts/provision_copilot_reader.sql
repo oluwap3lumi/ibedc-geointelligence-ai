@@ -11,5 +11,5 @@ $setup$;
 GRANT USAGE ON SCHEMA public TO ibedc_copilot_reader;
 GRANT SELECT (
     id, state, region, business_hub_id, feeder_id, status, condition,
-    voltage_level, feeder_pillar_metering, rating_mva_unconfirmed
+    voltage_level, feeder_pillar_metering, rating_mva_unconfirmed, geom
 ) ON public.asset_dss TO ibedc_copilot_reader;

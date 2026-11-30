@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app.ai.envelopes import FinalMessage
 from app.ai.llm import FakeLLMClient, FunctionCall, FunctionTool, Message, ModelReply
-from app.ai.query_builder import QuerySpec
+from app.ai.query_builder import MapFilterSpec, MapMatches, QuerySpec
 from app.core.config import Settings
 from app.main import create_app
 
@@ -131,3 +131,48 @@ def test_asset_query_sse_uses_only_validated_tool_results() -> None:
         assert "couldn't determine" in client.post(CHAT, json={"message": message}).text
     assert runner.calls == 1
     assert all("73" not in item.content for item in provider.requests[1])
+
+
+def test_gis_map_filter_sse_returns_mappability_and_action() -> None:
+    class Runner:
+        def execute(self, spec: QuerySpec) -> list[dict[str, int]]:
+            raise AssertionError("Unexpected asset query")
+
+        def map_filter(self, spec: MapFilterSpec) -> MapMatches:
+            assert spec.limit == 1
+            return MapMatches(total=4, mappable=2, row_ids=[7], bounds=(3.0, 7.0, 4.0, 8.0))
+
+    fake = FakeLLMClient(
+        [
+            ModelReply(
+                text="",
+                calls=[
+                    FunctionCall(
+                        type="function_call",
+                        name="gis_map_filter",
+                        call_id="call_1",
+                        arguments='{"limit":1}',
+                    )
+                ],
+            )
+        ]
+    )
+    runner = Runner()
+    app = create_app(
+        Settings(app_env="test"), llm_client=fake, asset_runner=runner, map_runner=runner
+    )
+    response = TestClient(app).post(CHAT, json={"message": "Show DSS on the map"})
+    final = response.text.split("event: final\ndata: ", maxsplit=1)[1].splitlines()[0]
+    message = FinalMessage.model_validate_json(final)
+    envelope = message.envelopes[0]
+    assert envelope.tool == "gis_map_filter"
+    assert envelope.evidence.coverage.used == 2 and envelope.evidence.coverage.total == 4
+    assert "2 excluded" in message.text
+    assert envelope.ui is not None
+    assert envelope.ui.map_action == {
+        "type": "highlight_dss",
+        "row_ids": [7],
+        "bounds": [3.0, 7.0, 4.0, 8.0],
+        "filters": [],
+        "truncated": True,
+    }

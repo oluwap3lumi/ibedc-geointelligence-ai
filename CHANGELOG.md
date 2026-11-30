@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Governed GIS map filters with bounded highlight IDs, validated bounds and mappability evidence.
+
 - Governed `asset_query` dispatch with locally rendered results and filter and coverage evidence.
 
 - Versioned Copilot instructions and typed SSE evidence envelopes with coverage and row caps.
