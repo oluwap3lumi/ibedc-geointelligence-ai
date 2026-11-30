@@ -10,6 +10,13 @@ HTTP-only browser cookie and retains up to 100 sessions and 12 messages per sess
 access requires authenticated identity and remains disabled. The tool list below is reserved
 for later Phase 4 tasks.
 
+The final SSE event uses `FinalMessage` with answer text, up to six tool envelopes, and suggested
+follow-ups. Each envelope carries the tool outcome, bounded rows or aggregates, total matches,
+a readable query specification, returned row count, coverage and optional record IDs. Optional
+UI slots carry map, chart, table and export hints. Tool-specific UI shapes will be defined with
+their tools. Prompt V1 requires tool-backed numbers, filters, coverage, explicit V1 state scope,
+demo exclusion and clarification when a question is ambiguous.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

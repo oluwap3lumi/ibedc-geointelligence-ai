@@ -4,6 +4,7 @@ import asyncio
 
 from fastapi.testclient import TestClient
 
+from app.ai.envelopes import FinalMessage
 from app.ai.llm import FakeLLMClient, FunctionCall, Message, ModelReply
 from app.core.config import Settings
 from app.main import create_app
@@ -30,6 +31,8 @@ def test_chat_streams_and_keeps_browser_histories_separate() -> None:
     assert response.headers["cache-control"] == "no-store"
     assert "HttpOnly" in response.headers["set-cookie"]
     assert "event: final" in response.text and "Workspace guide" in response.text
+    final = response.text.split("event: final\ndata: ", maxsplit=1)[1].splitlines()[0]
+    assert FinalMessage.model_validate_json(final) == FinalMessage(text="Workspace guide")
     first.post(CHAT, json={"message": "And filters?"})
     second.post(CHAT, json={"message": "New browser"})
     assert [len(messages) for messages in fake.requests] == [1, 3, 1]

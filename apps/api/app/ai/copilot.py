@@ -11,14 +11,11 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
+from app.ai.envelopes import FinalMessage
 from app.ai.llm import LLMClient, Message
+from app.ai.prompts.v1 import FOUNDATION_INSTRUCTIONS
 
 COOKIE = "ibedc_copilot_session"
-INSTRUCTIONS = (
-    "You are the IBEDC workspace guide. No analytical tools or register records are available. "
-    "Do not provide asset facts, figures, estimates or operational advice. For data questions say "
-    "you could not determine the answer from available data. Keep replies brief."
-)
 
 
 class ChatInput(BaseModel):
@@ -63,7 +60,9 @@ def create_chat_router(client: LLMClient | None, timeout: float) -> APIRouter:
         active.add(session_id)
 
         async def stream() -> AsyncIterator[str]:
-            task = asyncio.create_task(client.respond(messages, instructions=INSTRUCTIONS))
+            task = asyncio.create_task(
+                client.respond(messages, instructions=FOUNDATION_INSTRUCTIONS)
+            )
             try:
                 yield event("ready", {})
                 async with asyncio.timeout(timeout):
@@ -79,7 +78,7 @@ def create_chat_router(client: LLMClient | None, timeout: float) -> APIRouter:
                 histories.move_to_end(session_id)
                 while len(histories) > 100:
                     histories.popitem(last=False)
-                yield event("final", {"text": text, "envelopes": [], "suggested_followups": []})
+                yield event("final", FinalMessage(text=text).model_dump(mode="json"))
             except TimeoutError:
                 yield event("error", {"message": "Copilot timed out"})
             except Exception:
