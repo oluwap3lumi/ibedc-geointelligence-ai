@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { useFilters } from "@/components/filters/filter-provider";
+import { CopilotPanel } from "@/components/copilot/copilot-panel";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { getPageLabel, navigationItems } from "@/lib/navigation";
@@ -202,6 +203,7 @@ export function AppShell({
           className="min-h-[calc(100svh-4.5rem)] p-4 sm:p-6 lg:p-8"
         >
           {children}
+          <CopilotPanel embedded={pathname === "/copilot"} />
         </main>
       </div>
       <CommandMenu open={paletteOpen} onOpenChange={setPaletteOpen} />

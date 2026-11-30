@@ -2,6 +2,48 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { V1_MAP_EXTENT } from "../src/lib/map-config";
 
+test("opens shared Copilot and shows evidence from SSE", async ({ page }) => {
+  await page.route("**/api/v1/copilot/chat", (route) => {
+    expect(route.request().postDataJSON()).toEqual({ message: "Count DSS" });
+    const answer = {
+      text: "7 DSS records matched.",
+      envelopes: [
+        {
+          tool: "asset_query",
+          summary: "7 DSS records matched.",
+          evidence: {
+            query_spec: "State = Oyo",
+            row_count: 1,
+            coverage: { used: 7, total: 7, note: "7 of 7 matched records counted." },
+            record_ids: [12],
+          },
+          warnings: [],
+        },
+      ],
+      suggested_followups: [],
+    };
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: `event: ready\ndata: {}\n\nevent: final\ndata: ${JSON.stringify(answer)}\n\n`,
+    });
+  });
+  await page.goto("/reports");
+  await page.getByRole("button", { name: "Copilot", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Copilot chat" });
+  await panel.getByLabel("Your question").fill("Count DSS");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByRole("log")).toContainText("7 DSS records matched.");
+  await panel.getByText("How was this calculated?").click();
+  await expect(panel.getByText("7 of 7 matched records counted.")).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Record 12" })).toHaveAttribute(
+    "href",
+    "/assets?row=12",
+  );
+  await page.getByRole("link", { name: "AI Copilot" }).click();
+  await expect(page.getByRole("heading", { name: "AI Data Copilot" })).toBeVisible();
+  await expect(panel.getByRole("log")).toContainText("7 DSS records matched.");
+});
+
 test("loads the app shell, navigates with the palette, and toggles theme", async ({ page }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: "reduce" });

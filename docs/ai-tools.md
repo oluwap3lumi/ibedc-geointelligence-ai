@@ -53,6 +53,11 @@ rating sum. The response includes the source query envelope, filters, snapshot d
 and coverage. Its export status is `definition_only` and the download reference is empty.
 The reporting-engine task will add file generation, audit and authorized downloads.
 
+The web workspace shares one Copilot conversation across route navigation. Use the floating
+Copilot button or the dedicated Copilot page. The evidence drawer shows the filters, coverage,
+warnings and links to supporting register rows returned in the final SSE event. Stop cancels
+the browser request. Follow-up chart and map controls are added separately.
+
 The query builder accepts canonical filters, equality or membership, count and provisional
 recorded-rating sum. Group and row output is capped at 50. Rating sums retain used and eligible
 counts. The recorded unit is still unconfirmed. V1 state scope applies to every statement.

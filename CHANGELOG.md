@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Shared Copilot chat panel with SSE responses, stop controls and a supporting-evidence drawer.
+
 - Governed Excel and PDF report definitions with source evidence, snapshot and coverage metadata.
 
 - Copilot chart specifications derived from verified grouped query results.
