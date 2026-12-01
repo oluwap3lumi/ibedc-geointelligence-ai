@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Tests
+
+- Verify export-link expiry at the cutoff and document browser coverage and pending RBAC tests.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

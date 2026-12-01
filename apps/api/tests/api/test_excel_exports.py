@@ -5,7 +5,9 @@ import io
 import re
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from PIL import Image
@@ -16,6 +18,7 @@ from app.ai.llm import FakeLLMClient, FunctionCall, ModelReply
 from app.ai.query_builder import QuerySpec
 from app.core.config import Settings
 from app.main import create_app
+from app.services import report_exports
 
 
 class SyntheticReportRunner:
@@ -36,7 +39,12 @@ class SyntheticReportRunner:
         ]
 
 
-def test_excel_download_is_session_bound_and_contains_evidence(tmp_path: Path) -> None:
+def test_excel_download_is_session_bound_and_contains_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    issued_at = 1_800_000_000
+    clock = SimpleNamespace(time=lambda: issued_at)
+    monkeypatch.setattr(report_exports, "time", clock)
     fake = FakeLLMClient(
         [
             ModelReply(
@@ -79,6 +87,10 @@ def test_excel_download_is_session_bound_and_contains_evidence(tmp_path: Path) -
     assert workbook["Breakdown"]["A2"].data_type == "s"
     assert workbook["Notes & coverage"]["B2"].value == "2026-10-30"
     workbook.close()
+    with monkeypatch.context() as expiry:
+        expiry.setattr(clock, "time", lambda: issued_at + report_exports.TTL_SECONDS)
+        assert owner.get(url).status_code == 404
+    assert owner.get(url).status_code == 200
     assert owner.post("/api/v1/copilot/reset").status_code == 204
     assert owner.get(url).status_code == 404
 
