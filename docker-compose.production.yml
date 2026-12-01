@@ -1,0 +1,97 @@
+name: ibedc-geointelligence-private
+
+services:
+  db:
+    image: postgis/postgis:18-3.7@sha256:fe440a27c6567aefa932e988962e5827bb2c29e4b97dac2ca5268f5eafe10262
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ibedc_geo}
+      POSTGRES_USER: ${POSTGRES_USER:-ibedc_owner}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    networks: [storage]
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    restart: unless-stopped
+
+  migrate:
+    image: ${IBEDC_API_IMAGE:?Set IBEDC_API_IMAGE to the production API image}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set the migration database URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [storage]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+
+  api:
+    image: ${IBEDC_API_IMAGE:?Set IBEDC_API_IMAGE to the production API image}
+    environment:
+      APP_ENV: production
+      AUTH_MODE: disabled
+      DATABASE_URL: ${API_DATABASE_URL:?Set the read-only API database URL}
+      AUDIT_DATABASE_URL: ${AUDIT_DATABASE_URL:-}
+      CORS_ORIGINS: '${CORS_ORIGINS:-[]}'
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      COPILOT_EXPORT_DIR: /app/exports
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${PRIVATE_API_PORT:-8000}:8000"
+    networks: [edge, storage]
+    read_only: true
+    tmpfs: ["/tmp"]
+    volumes:
+      - exports:/app/exports
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  web:
+    image: ${IBEDC_WEB_IMAGE:?Set IBEDC_WEB_IMAGE to the production web image}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PRIVATE_WEB_PORT:-3000}:3000"
+    networks: [edge]
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000,mode=0700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+secrets:
+  db_password:
+    file: ${POSTGRES_PASSWORD_FILE:?Set the path to the mounted PostgreSQL password file}
+
+networks:
+  edge:
+  storage:
+    internal: true
+
+volumes:
+  postgres_data:
+  exports:

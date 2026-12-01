@@ -24,9 +24,8 @@ Status: Development access control is implemented. Production identity configura
 - Web headers restrict framing, object content, base URLs and form destinations and disable
   camera, microphone and geolocation access. API responses apply framing and content-type
   protections. Signed downloads retain their no-referrer policy.
-- CI runs `uv audit --locked`, `npm audit`, and a digest-pinned Trivy scan of development
-  images. The image scan fails on fixable high and critical findings. Scan production images
-  as part of the release workflow once those image targets exist.
+- CI runs `uv audit --locked`, `npm audit`, and a digest-pinned Trivy scan of production
+  API and web images. The image scan fails on fixable high and critical findings.
 
 ## Required later-phase controls
 

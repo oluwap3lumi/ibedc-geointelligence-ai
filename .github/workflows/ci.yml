@@ -138,7 +138,7 @@ jobs:
       - name: Build image without private inputs
         env:
           APP_NAME: ${{ matrix.app }}
-        run: docker build --target development --tag "ibedc-${APP_NAME}:ci" "apps/${APP_NAME}"
+        run: docker build --target production --tag "ibedc-${APP_NAME}:ci" "apps/${APP_NAME}"
       - name: Scan image for fixable high and critical vulnerabilities
         env:
           APP_NAME: ${{ matrix.app }}

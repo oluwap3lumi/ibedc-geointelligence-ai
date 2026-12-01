@@ -57,6 +57,10 @@ the existing batch without inserting rows.
 
 If port 3000 is occupied, set `WEB_PORT` in the ignored `.env` file.
 
+## Private deployment
+
+For private hosting, see the [deployment and recovery runbook](docs/deployment.md).
+
 ## Quality commands
 
 ```text

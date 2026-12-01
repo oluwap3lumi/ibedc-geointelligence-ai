@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Deployment
+
+- Add non-root production API and Next.js images, a private Compose stack with migration
+  ordering, a database readiness probe and a recovery runbook.
+
 ### Security
 
 - Bound sign-in, Copilot and export requests, expire generated files automatically, add
