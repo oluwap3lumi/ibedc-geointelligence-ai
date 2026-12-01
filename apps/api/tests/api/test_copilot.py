@@ -111,7 +111,7 @@ def test_record_text_does_not_enter_provider_history() -> None:
 
 def test_request_limit_survives_new_browser_cookies(monkeypatch: pytest.MonkeyPatch) -> None:
     now = 60.0
-    monkeypatch.setattr("app.ai.copilot.monotonic", lambda: now)
+    monkeypatch.setattr("app.core.request_limits.monotonic", lambda: now)
     fake = FakeLLMClient([ModelReply(text="Answer", calls=[])] * 3)
     settings = Settings(app_env="test", copilot_requests_per_minute=2)
     app = create_app(settings, llm_client=fake)

@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import logging
+import os
 import re
 import secrets
 import time
@@ -27,6 +28,7 @@ MIME_TYPES = {
     "pdf": "application/pdf",
 }
 TOKEN_PATTERN = re.compile(r"([0-9a-f]{32})\.([0-9]{1,12})\.([0-9a-f]{64})")
+ARTIFACT_PATTERN = re.compile(r"[0-9a-f]{32}\.(?:xlsx|pdf|tmp)")
 
 
 def _sheet(workbook: Workbook, title: str, header: tuple[str, ...]) -> Worksheet:
@@ -154,3 +156,31 @@ class ReportExportStore:
                 logger.info("copilot_export_download", extra={"export_id": file_id})
                 return path
         return None
+
+    def prune(self, retention_seconds: int) -> int:
+        """Remove old generated artifacts, including orphaned temporary reports."""
+        if retention_seconds < TTL_SECONDS * 3:
+            raise ValueError("Export retention must allow a grace period after link expiry")
+        cutoff = time.time() - retention_seconds
+        removed = 0
+        try:
+            with os.scandir(self.root) as entries:
+                for entry in entries:
+                    if not ARTIFACT_PATTERN.fullmatch(entry.name):
+                        continue
+                    try:
+                        if (
+                            entry.is_file(follow_symlinks=False)
+                            and entry.stat(follow_symlinks=False).st_mtime <= cutoff
+                        ):
+                            (self.root / entry.name).unlink()
+                            removed += 1
+                    except FileNotFoundError:
+                        continue
+                    except OSError:
+                        logger.warning("copilot_export_cleanup_entry_failed")
+        except FileNotFoundError:
+            return 0
+        except OSError:
+            logger.warning("copilot_export_cleanup_failed")
+        return removed

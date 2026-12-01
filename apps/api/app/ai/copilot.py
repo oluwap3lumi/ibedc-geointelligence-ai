@@ -7,7 +7,6 @@ import re
 import secrets
 from collections import OrderedDict
 from collections.abc import AsyncIterator
-from time import monotonic
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -35,6 +34,7 @@ from app.ai.tools.report_builder import (
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
 from app.core.audit import record_event
 from app.core.auth import EXPORT_ROLES, Authenticated, require_analyst
+from app.core.request_limits import PeerLimit
 from app.services.report_exports import MIME_TYPES, ReportExportStore
 from app.services.report_snapshot import MapSnapshotInput, validate_snapshot
 
@@ -212,31 +212,15 @@ def create_chat_router(
     snapshot_date: str = "",
     export_store: ReportExportStore | None = None,
     requests_per_minute: int = 20,
+    downloads_per_minute: int = 60,
 ) -> APIRouter:
     """Build an isolated, bounded conversation store for one app instance."""
 
     router = APIRouter(prefix="/api/v1/copilot")
     histories: OrderedDict[str, list[Message]] = OrderedDict()
     active: set[str] = set()
-    rate_window = -1
-    rate_counts: dict[str, int] = {}
-
-    def enforce_rate_limit(request: Request) -> None:
-        nonlocal rate_window
-        now = monotonic()
-        window = int(now // 60)
-        if window != rate_window:
-            rate_window = window
-            rate_counts.clear()
-        peer = request.client.host if request.client is not None else "unknown"
-        count = rate_counts.get(peer, 0)
-        if count >= requests_per_minute or (peer not in rate_counts and len(rate_counts) >= 1024):
-            raise HTTPException(
-                429,
-                "Copilot request limit reached",
-                headers={"Retry-After": str(max(1, 60 - int(now % 60)))},
-            )
-        rate_counts[peer] = count + 1
+    request_limit = PeerLimit(requests_per_minute, "Copilot request limit reached")
+    download_limit = PeerLimit(downloads_per_minute, "Export download limit reached")
 
     def check_origin(request: Request) -> None:
         origin = request.headers.get("origin")
@@ -273,7 +257,7 @@ def create_chat_router(
         check_origin(request)
         if runner is None or export_store is None or not snapshot_date:
             raise HTTPException(503, "Reports are unavailable in this environment")
-        enforce_rate_limit(request)
+        request_limit.check(request)
         if len(active) >= 8:
             raise HTTPException(429, "Report service is busy")
         existing = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
@@ -320,6 +304,7 @@ def create_chat_router(
     async def download(token: str, request: Request, identity: Authenticated) -> FileResponse:
         """Deliver a valid private report download for the owning session."""
 
+        download_limit.check(request)
         owner = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if export_store is None or owner not in histories:
             raise HTTPException(404, "Export unavailable")
@@ -339,7 +324,7 @@ def create_chat_router(
         """Clear only the requesting browser's conversation."""
 
         check_origin(request)
-        enforce_rate_limit(request)
+        request_limit.check(request)
         session_id = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if session_id in active:
             raise HTTPException(409, "A conversation turn is already running")
@@ -363,7 +348,7 @@ def create_chat_router(
         if len(active) >= 8:
             raise HTTPException(429, "Copilot is busy")
         check_origin(request)
-        enforce_rate_limit(request)
+        request_limit.check(request)
         session_id = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if session_id in active:
             raise HTTPException(409, "A conversation turn is already running")

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     auth_dev_analyst_password: SecretStr | None = None
     auth_dev_admin_password: SecretStr | None = None
     auth_session_seconds: int = Field(default=900, ge=60, le=3600)
+    auth_login_requests_per_minute: int = Field(default=10, ge=1, le=60)
     audit_database_url: SecretStr | None = None
     database_url: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
@@ -34,6 +35,9 @@ class Settings(BaseSettings):
     openai_temperature: float | None = Field(default=None, ge=0, le=2)
     copilot_timeout_seconds: float = Field(default=30, gt=0, le=120)
     copilot_requests_per_minute: int = Field(default=20, ge=1, le=120)
+    copilot_downloads_per_minute: int = Field(default=60, ge=1, le=120)
+    copilot_export_retention_seconds: int = Field(default=3600, ge=900, le=86400)
+    copilot_export_cleanup_seconds: int = Field(default=300, ge=30, le=3600)
 
     model_config = SettingsConfigDict(
         env_file=".env",

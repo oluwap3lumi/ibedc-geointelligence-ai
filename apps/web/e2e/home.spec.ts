@@ -65,7 +65,10 @@ test("signs in through the development session page", async ({ page }) => {
       json: { role: "analyst" },
     });
   });
-  await page.goto("/sign-in");
+  const signInPage = await page.goto("/sign-in");
+  expect(signInPage?.headers()["x-frame-options"]).toBe("DENY");
+  expect(signInPage?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(signInPage?.headers()["x-powered-by"]).toBeUndefined();
   await page.getByLabel("Account").selectOption("analyst");
   await page.getByLabel("Password").fill("incorrect");
   await page.getByRole("button", { name: "Sign in" }).click();

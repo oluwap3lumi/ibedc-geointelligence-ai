@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, SecretStr
 
 from app.core.config import Settings
+from app.core.request_limits import PeerLimit
 
 Role = Literal["viewer", "analyst", "admin"]
 COOKIE = "ibedc_auth"
@@ -132,6 +133,7 @@ def require_admin(identity: Authenticated) -> None:
 def create_auth_router(settings: Settings, provider: DevSessions | None) -> APIRouter:
     """Expose account status and local-only sign-in."""
     router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+    login_limit = PeerLimit(settings.auth_login_requests_per_minute, "Sign-in limit reached")
 
     @router.post("/login", response_model=SessionInfo)
     async def login(body: DevLogin, request: Request, response: Response) -> SessionInfo:
@@ -140,6 +142,7 @@ def create_auth_router(settings: Settings, provider: DevSessions | None) -> APIR
         origin = request.headers.get("origin")
         if origin and origin not in settings.cors_origins:
             raise HTTPException(403, "Origin is not allowed")
+        login_limit.check(request)
         credential = provider.issue(body.username, body.password)
         if credential is None:
             raise HTTPException(401, "Invalid sign-in credentials")

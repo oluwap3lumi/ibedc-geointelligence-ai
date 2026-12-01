@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Security
+
+- Bound sign-in, Copilot and export requests, expire generated files automatically, add
+  browser response headers and audit Python dependencies and development images in CI.
+- Update the transitive Windows dependency `cross-spawn` to resolve the critical npm advisory.
+
 ### Added
 
 - Persistent audit events and a filterable administrator view for sign-ins, queries, Copilot

@@ -38,18 +38,17 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         await record_request(request, response.status_code)
         duration_ms = round((perf_counter() - started_at) * 1000, 2)
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers.setdefault("Referrer-Policy", "same-origin")
         if request.url.path.startswith("/api/v1/") and "Cache-Control" not in response.headers:
             response.headers["Cache-Control"] = "private, no-store"
         logger.info(
             "request_completed",
             extra={
-                "request_id": request_id,
+                "request_id": request.state.audit_request_ref,
                 "method": request.method,
-                "path": (
-                    "/api/v1/copilot/exports/{token}"
-                    if request.url.path.startswith("/api/v1/copilot/exports/")
-                    else request.url.path
-                ),
+                "path": getattr(request.scope.get("route"), "path", "unmatched"),
                 "status_code": response.status_code,
                 "duration_ms": duration_ms,
             },

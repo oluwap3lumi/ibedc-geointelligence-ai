@@ -1,5 +1,8 @@
 """FastAPI application factory and health endpoint."""
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, Response
@@ -22,6 +25,7 @@ from app.core.audit import AuditStore, create_audit_router
 from app.core.auth import DevSessions, authenticate, create_auth_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
+from app.core.request_limits import RequestBodyLimit
 from app.core.request_logging import RequestLoggingMiddleware
 from app.services.report_exports import ReportExportStore
 
@@ -47,10 +51,41 @@ def create_app(
 
     resolved_settings = settings or get_settings()
     configure_logging(resolved_settings)
+    export_store: ReportExportStore | None = None
+
+    @asynccontextmanager
+    async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
+        store = export_store
+        if store is None:
+            yield
+            return
+
+        async def prune() -> None:
+            await asyncio.to_thread(store.prune, resolved_settings.copilot_export_retention_seconds)
+
+        await prune()
+        stop = asyncio.Event()
+
+        async def sweep() -> None:
+            while not stop.is_set():
+                try:
+                    await asyncio.wait_for(
+                        stop.wait(), timeout=resolved_settings.copilot_export_cleanup_seconds
+                    )
+                except TimeoutError:
+                    await prune()
+
+        cleanup = asyncio.create_task(sweep())
+        try:
+            yield
+        finally:
+            stop.set()
+            await cleanup
 
     application = FastAPI(
         title=resolved_settings.app_name,
         version="0.1.0",
+        lifespan=lifespan,
     )
 
     @application.exception_handler(RequestValidationError)
@@ -60,6 +95,7 @@ def create_app(
         return await request_validation_exception_handler(request, error)
 
     application.dependency_overrides[get_settings] = lambda: resolved_settings
+    application.add_middleware(RequestBodyLimit)
     application.add_middleware(RequestLoggingMiddleware)
     application.add_middleware(
         CORSMiddleware,
@@ -121,7 +157,6 @@ def create_app(
         map_runner = reader
         proximity_runner = reader
         quality_runner = reader
-    export_store = None
     if asset_runner is not None and resolved_settings.copilot_export_signing_key:
         export_store = ReportExportStore(
             Path(resolved_settings.copilot_export_dir),
@@ -139,6 +174,7 @@ def create_app(
             resolved_settings.data_snapshot_date,
             export_store,
             resolved_settings.copilot_requests_per_minute,
+            resolved_settings.copilot_downloads_per_minute,
         ),
         dependencies=[Depends(authenticate)],
     )
