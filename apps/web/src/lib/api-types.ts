@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+  "/api/v1/admin/audit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Audit */
+    get: operations["list_audit_api_v1_admin_audit_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/assets": {
     parameters: {
       query?: never;
@@ -526,6 +543,47 @@ export interface components {
       status: string | null;
       /** Voltage Level */
       voltage_level: string;
+    };
+    /**
+     * AuditEntry
+     * @description The persisted metadata available to an administrator.
+     */
+    AuditEntry: {
+      /** Action */
+      action: string;
+      /** Actor Role */
+      actor_role: string | null;
+      /** Endpoint */
+      endpoint: string;
+      /** Filters */
+      filters: string[];
+      /** Id */
+      id: number;
+      /**
+       * Occurred At
+       * Format: date-time
+       */
+      occurred_at: string;
+      /** Request Ref */
+      request_ref: string;
+      /** Row Count */
+      row_count: number | null;
+      /** Session Ref */
+      session_ref: string | null;
+      /** Status Code */
+      status_code: number;
+      /** Tool */
+      tool: string | null;
+    };
+    /**
+     * AuditPage
+     * @description A bounded page with a cursor for older events.
+     */
+    AuditPage: {
+      /** Events */
+      events: components["schemas"]["AuditEntry"][];
+      /** Next Before */
+      next_before: number | null;
     };
     /**
      * ChatInput
@@ -1134,6 +1192,41 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  list_audit_api_v1_admin_audit_get: {
+    parameters: {
+      query?: {
+        action?:
+          ("login" | "query" | "tool" | "export_create" | "export_download" | "audit_read") | null;
+        actor_role?: ("viewer" | "analyst" | "admin") | null;
+        before?: number | null;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   read_assets_api_v1_assets_get: {
     parameters: {
       query?: {

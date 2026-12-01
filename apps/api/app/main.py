@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import create_engine
 
 from app.ai.copilot import create_chat_router
 from app.ai.llm import LLMClient, OpenAIResponsesClient
@@ -17,6 +18,7 @@ from app.ai.tools.data_quality_inspector import QualityRunner
 from app.ai.tools.gis_map_filter import MapFilterRunner
 from app.ai.tools.spatial_proximity import ProximityRunner
 from app.api.v1.router import router as api_v1_router
+from app.core.audit import AuditStore, create_audit_router
 from app.core.auth import DevSessions, authenticate, create_auth_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
@@ -72,12 +74,26 @@ def create_app(
     )
     provider = DevSessions(resolved_settings) if development_auth else None
     application.state.identity_provider = provider
+    audit_url = resolved_settings.audit_database_url
+    application.state.audit_store = (
+        AuditStore(
+            create_engine(
+                audit_url.get_secret_value(),
+                pool_pre_ping=True,
+                pool_timeout=3,
+                connect_args={"connect_timeout": 3, "options": "-c statement_timeout=2000"},
+            )
+        )
+        if audit_url and audit_url.get_secret_value()
+        else None
+    )
     application.state.synthetic_auth = (
         settings is not None
         and resolved_settings.app_env == "test"
         and resolved_settings.auth_mode == "disabled"
     )
     application.include_router(create_auth_router(resolved_settings, provider))
+    application.include_router(create_audit_router())
     application.include_router(api_v1_router, dependencies=[Depends(authenticate)])
     application.state.copilot_origins = frozenset(resolved_settings.cors_origins)
     if resolved_settings.app_env == "production":

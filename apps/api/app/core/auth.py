@@ -103,11 +103,14 @@ def authenticate(request: Request) -> Identity:
     provider: IdentityProvider | None = request.app.state.identity_provider
     if provider is None:
         if request.app.state.synthetic_auth:
-            return Identity("admin", "synthetic")
+            synthetic_identity = Identity("admin", "synthetic")
+            request.state.audit_identity = synthetic_identity
+            return synthetic_identity
         raise HTTPException(503, "Authentication is unavailable")
     identity = provider.authenticate(request.cookies.get(COOKIE, ""))
     if identity is None:
         raise HTTPException(401, "Sign in to continue")
+    request.state.audit_identity = identity
     return identity
 
 
@@ -118,6 +121,12 @@ def require_analyst(identity: Authenticated) -> None:
     """Require analyst or administrator access."""
     if identity.role not in EXPORT_ROLES:
         raise HTTPException(403, "Analyst access is required")
+
+
+def require_admin(identity: Authenticated) -> None:
+    """Require administrator access."""
+    if identity.role != "admin":
+        raise HTTPException(403, "Administrator access is required")
 
 
 def create_auth_router(settings: Settings, provider: DevSessions | None) -> APIRouter:
@@ -134,6 +143,7 @@ def create_auth_router(settings: Settings, provider: DevSessions | None) -> APIR
         credential = provider.issue(body.username, body.password)
         if credential is None:
             raise HTTPException(401, "Invalid sign-in credentials")
+        request.state.audit_identity = provider.authenticate(credential)
         response.headers["Cache-Control"] = "no-store"
         response.set_cookie(
             COOKIE,

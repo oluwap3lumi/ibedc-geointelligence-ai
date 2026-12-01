@@ -8,6 +8,8 @@ from uuid import uuid4
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
+from app.core.audit import record_request
+
 _REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 logger = logging.getLogger("ibedc.api.request")
 
@@ -30,8 +32,10 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         """Log request metadata while excluding bodies, query values, and secrets."""
 
         request_id = _request_id_from(request)
+        request.state.audit_request_ref = uuid4().hex
         started_at = perf_counter()
         response = await call_next(request)
+        await record_request(request, response.status_code)
         duration_ms = round((perf_counter() - started_at) * 1000, 2)
         response.headers["X-Request-ID"] = request_id
         if request.url.path.startswith("/api/v1/") and "Cache-Control" not in response.headers:

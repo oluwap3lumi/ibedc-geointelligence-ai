@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export default function SignInPage() {
@@ -74,6 +75,9 @@ export default function SignInPage() {
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
+      <Link href="/admin/audit" className="block text-sm text-primary underline">
+        Administrator audit log
+      </Link>
     </section>
   );
 }

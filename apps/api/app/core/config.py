@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     auth_dev_analyst_password: SecretStr | None = None
     auth_dev_admin_password: SecretStr | None = None
     auth_session_seconds: int = Field(default=900, ge=60, le=3600)
+    audit_database_url: SecretStr | None = None
     database_url: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     v1_states: tuple[str, ...] = ("OYO", "OGUN", "KWARA")

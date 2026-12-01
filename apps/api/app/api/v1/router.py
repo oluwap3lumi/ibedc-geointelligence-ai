@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import Field
 from sqlalchemy.orm import Session
@@ -134,6 +134,7 @@ def read_dashboard_breakdowns(
 
 @router.get("/assets", response_model=AssetPage, tags=["assets"])
 def read_assets(
+    request: Request,
     session: DatabaseSession,
     settings: ApplicationSettings,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -159,7 +160,7 @@ def read_assets(
     normalized_state = state.upper() if state else None
     if normalized_state is not None and normalized_state not in settings.v1_states:
         raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
-    return list_assets(
+    result = list_assets(
         session,
         AssetFilters(
             state=normalized_state,
@@ -178,10 +179,13 @@ def read_assets(
         sort_by=sort_by,
         sort_direction=sort_direction,
     )
+    request.state.audit_row_count = len(result.rows)
+    return result
 
 
 @router.get("/map/assets.geojson", response_model=MapFeatureCollection, tags=["map"])
 def read_map_assets(
+    request: Request,
     session: DatabaseSession,
     settings: ApplicationSettings,
     xmin: Annotated[float, Query(ge=2.5, le=15)],
@@ -207,7 +211,7 @@ def read_map_assets(
         bounds = MapBounds(xmin=xmin, ymin=ymin, xmax=xmax, ymax=ymax)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    return map_assets(
+    result = map_assets(
         session,
         AssetFilters(
             state=normalized_state,
@@ -223,6 +227,8 @@ def read_map_assets(
         v1_states=settings.v1_states,
         limit=limit,
     )
+    request.state.audit_row_count = len(result.features)
+    return result
 
 
 Longitude = Annotated[float, Query(ge=2.5, le=15)]
@@ -414,6 +420,7 @@ def read_data_quality_summary(
     dependencies=[Depends(require_analyst)],
 )
 def read_data_quality_issues(
+    request: Request,
     session: DatabaseSession,
     settings: ApplicationSettings,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -434,7 +441,7 @@ def read_data_quality_issues(
     normalized_state = state.upper() if state else None
     if normalized_state is not None and normalized_state not in settings.v1_states:
         raise HTTPException(status_code=422, detail="State is outside the configured V1 scope")
-    return list_data_quality_issues(
+    result = list_data_quality_issues(
         session,
         AssetFilters(
             state=normalized_state,
@@ -452,6 +459,8 @@ def read_data_quality_issues(
         rule_id=rule_id,
         severity=severity,
     )
+    request.state.audit_row_count = len(result.rows)
+    return result
 
 
 @router.get("/filters/options", response_model=FilterOptions, tags=["metadata"])

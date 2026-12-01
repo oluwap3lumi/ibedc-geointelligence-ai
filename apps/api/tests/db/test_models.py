@@ -4,9 +4,10 @@ from app.db.base import Base
 from app.db.models import AssetDss, DataQualityIssue, IngestBatch, StagingDssRaw
 
 
-def test_phase_one_tables_are_registered() -> None:
+def test_application_tables_are_registered() -> None:
     assert set(Base.metadata.tables) == {
         "asset_dss",
+        "audit_event",
         "data_quality_issue",
         "ingest_batch",
         "staging_dss_raw",

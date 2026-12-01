@@ -7,6 +7,11 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Added
 
+- Persistent audit events and a filterable administrator view for sign-ins, queries, Copilot
+  tool results, exports, and audit access.
+
+### Added
+
 - Signed development sessions with API role checks and session-bound Copilot exports.
 
 ### Performance

@@ -2,6 +2,42 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { V1_MAP_EXTENT } from "../src/lib/map-config";
 
+test("filters the administrator audit log and pages to older events", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.route("**/api/v1/admin/audit?**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const id = params.has("before") ? 10 : 11;
+    const login = params.get("action") === "login";
+    return route.fulfill({
+      json: {
+        events: [
+          {
+            id,
+            occurred_at: "2026-12-01T09:00:00Z",
+            actor_role: "admin",
+            action: login ? "login" : "query",
+            endpoint: login ? "/api/v1/auth/login" : "/api/v1/kpis",
+            status_code: 200,
+            tool: null,
+            row_count: null,
+            filters: [],
+            request_ref: `synthetic-request-${id}`,
+            session_ref: "synthetic-session",
+          },
+        ],
+        next_before: id === 11 ? 11 : null,
+      },
+    });
+  });
+  await page.goto("/admin/audit");
+  await expect(page.getByRole("heading", { name: "Audit log" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "/api/v1/kpis" })).toBeVisible();
+  await page.getByLabel("Event").selectOption("login");
+  await expect(page.getByRole("cell", { name: "/api/v1/auth/login" })).toBeVisible();
+  await page.getByRole("button", { name: "Older events" }).click();
+  await expect(page.getByRole("cell", { name: "synthetic-request-10" })).toBeVisible();
+});
+
 test("signs in through the development session page", async ({ page }) => {
   test.setTimeout(90_000);
   await page.route("**/api/v1/auth/login", async (route) => {

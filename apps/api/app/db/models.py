@@ -28,6 +28,27 @@ from app.db.base import Base
 from app.db.types import GeometryPoint4326
 
 
+class AuditEvent(Base):
+    """A sanitized application event for administrative review."""
+
+    __tablename__ = "audit_event"
+    __table_args__ = (Index("ix_audit_event_action_id", "action", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    request_ref: Mapped[str] = mapped_column(String(32))
+    session_ref: Mapped[str | None] = mapped_column(String(24), index=True)
+    actor_role: Mapped[str | None] = mapped_column(String(16))
+    action: Mapped[str] = mapped_column(String(20))
+    endpoint: Mapped[str] = mapped_column(String(96))
+    status_code: Mapped[int] = mapped_column(Integer)
+    tool: Mapped[str | None] = mapped_column(String(40))
+    row_count: Mapped[int | None] = mapped_column(Integer)
+    filters: Mapped[list[str]] = mapped_column(JSONB)
+
+
 class IngestBatch(Base):
     """One hash-addressed source workbook ingest attempt."""
 

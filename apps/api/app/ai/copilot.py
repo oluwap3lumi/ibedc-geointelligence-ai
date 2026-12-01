@@ -33,6 +33,7 @@ from app.ai.tools.report_builder import (
     run_report_builder,
 )
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
+from app.core.audit import record_event
 from app.core.auth import EXPORT_ROLES, Authenticated, require_analyst
 from app.services.report_exports import MIME_TYPES, ReportExportStore
 from app.services.report_snapshot import MapSnapshotInput, validate_snapshot
@@ -110,6 +111,7 @@ async def complete_turn(
     export_store: ReportExportStore | None = None,
     owner: str = "",
     can_export: bool = False,
+    audit_request: Request | None = None,
 ) -> FinalMessage:
     """Dispatch at most one validated tool and render its evidence locally."""
 
@@ -137,9 +139,13 @@ async def complete_turn(
         tools = (*tools, DATA_QUALITY_INSPECTOR)
     reply = await client.respond(messages, instructions=POLICY, tools=tools)
     if len(reply.calls) != 1:
+        if reply.calls and audit_request is not None:
+            await record_event(audit_request, "tool", "/api/v1/copilot/chat", 422)
         return FinalMessage(text=FALLBACK)
     call = reply.calls[0]
     source = None
+    audit_status = 422
+    audit_count = None
     try:
         if call.name == ASSET_QUERY.name:
             envelope = await asyncio.to_thread(run_asset_query, call.arguments, runner, states)
@@ -164,13 +170,30 @@ async def complete_turn(
                 run_data_quality_inspector, call.arguments, quality_runner, states
             )
         else:
+            if call.name == REPORT_BUILDER.name and not can_export:
+                audit_status = 403
             return FinalMessage(text=FALLBACK)
+        audit_status = 200
+        audit_count = envelope.evidence.row_count
     except ScopeError:
         return FinalMessage(text=f"The V1 register covers {', '.join(states)}.")
     except OriginUnavailable as error:
         return FinalMessage(text=str(error))
     except ValueError:
         return FinalMessage(text=FALLBACK)
+    except Exception:
+        audit_status = 503
+        raise
+    finally:
+        if audit_request is not None:
+            await record_event(
+                audit_request,
+                "tool",
+                "/api/v1/copilot/chat",
+                audit_status,
+                tool=call.name,
+                row_count=audit_count,
+            )
     return FinalMessage(
         text=f"{envelope.summary} {envelope.evidence.query_spec}. "
         f"{envelope.evidence.coverage.note}",
@@ -284,6 +307,7 @@ def create_chat_router(
             active.discard(session_id)
         remember(session_id, histories.get(session_id, []))
         attach_session(response, request, session_id)
+        request.state.audit_row_count = report.evidence.row_count
         response.headers["Cache-Control"] = "no-store"
         return report
 
@@ -374,6 +398,7 @@ def create_chat_router(
                     export_store,
                     session_id,
                     can_export=identity.role in EXPORT_ROLES,
+                    audit_request=request,
                 )
             )
             try:
@@ -385,6 +410,15 @@ def create_chat_router(
                             return
                     final = task.result()
                 for envelope in final.envelopes:
+                    if envelope.ui and envelope.ui.export and envelope.ui.export.get("download"):
+                        await record_event(
+                            request,
+                            "export_create",
+                            "/api/v1/copilot/chat",
+                            200,
+                            tool=envelope.tool,
+                            row_count=envelope.evidence.row_count,
+                        )
                     logger.info(
                         "copilot_tool_completed",
                         extra={
