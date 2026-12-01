@@ -2,8 +2,11 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request, Response
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.ai.copilot import create_chat_router
@@ -14,6 +17,7 @@ from app.ai.tools.data_quality_inspector import QualityRunner
 from app.ai.tools.gis_map_filter import MapFilterRunner
 from app.ai.tools.spatial_proximity import ProximityRunner
 from app.api.v1.router import router as api_v1_router
+from app.core.auth import DevSessions, authenticate, create_auth_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.request_logging import RequestLoggingMiddleware
@@ -46,6 +50,13 @@ def create_app(
         title=resolved_settings.app_name,
         version="0.1.0",
     )
+
+    @application.exception_handler(RequestValidationError)
+    async def validate_request(request: Request, error: RequestValidationError) -> Response:
+        if request.url.path == "/api/v1/auth/login":
+            return JSONResponse({"detail": "Invalid sign-in request"}, status_code=422)
+        return await request_validation_exception_handler(request, error)
+
     application.dependency_overrides[get_settings] = lambda: resolved_settings
     application.add_middleware(RequestLoggingMiddleware)
     application.add_middleware(
@@ -55,7 +66,19 @@ def create_app(
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
-    application.include_router(api_v1_router)
+    development_auth = (
+        resolved_settings.app_env in {"development", "test"}
+        and resolved_settings.auth_mode == "dev"
+    )
+    provider = DevSessions(resolved_settings) if development_auth else None
+    application.state.identity_provider = provider
+    application.state.synthetic_auth = (
+        settings is not None
+        and resolved_settings.app_env == "test"
+        and resolved_settings.auth_mode == "disabled"
+    )
+    application.include_router(create_auth_router(resolved_settings, provider))
+    application.include_router(api_v1_router, dependencies=[Depends(authenticate)])
     application.state.copilot_origins = frozenset(resolved_settings.cors_origins)
     if resolved_settings.app_env == "production":
         llm_client = None
@@ -100,7 +123,8 @@ def create_app(
             resolved_settings.data_snapshot_date,
             export_store,
             resolved_settings.copilot_requests_per_minute,
-        )
+        ),
+        dependencies=[Depends(authenticate)],
     )
 
     @application.get("/health", response_model=HealthResponse, tags=["system"])

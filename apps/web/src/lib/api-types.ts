@@ -84,6 +84,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/auth/login": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Login */
+    post: operations["login_api_v1_auth_login_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/session": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Session */
+    get: operations["session_api_v1_auth_session_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/copilot/chat": {
     parameters: {
       query?: never;
@@ -637,6 +671,22 @@ export interface components {
       rules: components["schemas"]["DataQualityRuleSummary"][];
     };
     /**
+     * DevLogin
+     * @description One of the three configurable local test accounts.
+     */
+    DevLogin: {
+      /**
+       * Password
+       * Format: password
+       */
+      password: string;
+      /**
+       * Username
+       * @enum {string}
+       */
+      username: "viewer" | "analyst" | "admin";
+    };
+    /**
      * DistanceMeasurement
      * @description Geodesic distance between two WGS84 points.
      */
@@ -945,6 +995,17 @@ export interface components {
       unit: string;
     };
     /**
+     * SessionInfo
+     * @description The active role, without the signed credential.
+     */
+    SessionInfo: {
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "viewer" | "analyst" | "admin";
+    };
+    /**
      * StandaloneReportRequest
      * @description Report form input with a separate browser-only image field.
      */
@@ -1213,6 +1274,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  login_api_v1_auth_login_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DevLogin"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionInfo"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  session_api_v1_auth_session_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionInfo"];
         };
       };
     };

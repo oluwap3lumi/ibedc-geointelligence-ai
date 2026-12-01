@@ -66,6 +66,8 @@ export function ReportWorkspace() {
         signal: controller.signal,
       });
       if (response.status === 503) throw new Error("Reports are unavailable in this environment.");
+      if (response.status === 401) throw new Error("Sign in to generate reports.");
+      if (response.status === 403) throw new Error("Generating reports requires analyst access.");
       if (!response.ok)
         throw new Error("Report generation failed. Check your filters and try again.");
       const report = (await response.json()) as ReportResult;

@@ -2,6 +2,45 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { V1_MAP_EXTENT } from "../src/lib/map-config";
 
+test("signs in through the development session page", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.route("**/api/v1/auth/login", async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "http://127.0.0.1:3100",
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Methods": "POST",
+          "Access-Control-Allow-Headers": "Content-Type",
+        },
+      });
+      return;
+    }
+    expect(route.request().method()).toBe("POST");
+    const { username, password } = route.request().postDataJSON();
+    expect(username).toBe("analyst");
+    await route.fulfill({
+      status: password === "synthetic-browser-credential" ? 200 : 401,
+      headers: {
+        "Access-Control-Allow-Origin": "http://127.0.0.1:3100",
+        "Access-Control-Allow-Credentials": "true",
+      },
+      json: { role: "analyst" },
+    });
+  });
+  await page.goto("/sign-in");
+  await page.getByLabel("Account").selectOption("analyst");
+  await page.getByLabel("Password").fill("incorrect");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Invalid sign-in credentials." }),
+  ).toBeVisible();
+  await page.getByLabel("Password").fill("synthetic-browser-credential");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("http://127.0.0.1:3100/", { timeout: 30_000 });
+});
+
 test("generates a scoped report from the standalone Reports page", async ({ page }) => {
   test.setTimeout(90_000);
   const token = `${"a".repeat(32)}.9999999999.${"b".repeat(64)}`;

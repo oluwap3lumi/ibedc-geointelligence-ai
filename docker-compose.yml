@@ -25,6 +25,12 @@ services:
       target: development
     environment:
       APP_ENV: ${APP_ENV:-development}
+      AUTH_MODE: ${AUTH_MODE:-disabled}
+      AUTH_SIGNING_KEY: ${AUTH_SIGNING_KEY:-}
+      AUTH_DEV_VIEWER_PASSWORD: ${AUTH_DEV_VIEWER_PASSWORD:-}
+      AUTH_DEV_ANALYST_PASSWORD: ${AUTH_DEV_ANALYST_PASSWORD:-}
+      AUTH_DEV_ADMIN_PASSWORD: ${AUTH_DEV_ADMIN_PASSWORD:-}
+      AUTH_SESSION_SECONDS: ${AUTH_SESSION_SECONDS:-900}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ibedc_app}:${POSTGRES_PASSWORD:-local-development-only}@db:5432/${POSTGRES_DB:-ibedc_geo}
       CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
     ports:

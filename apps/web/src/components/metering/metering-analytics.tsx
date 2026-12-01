@@ -74,8 +74,8 @@ export function MeteringAnalytics() {
     queryFn: async () => {
       const suffix = queryString ? `?${queryString}` : "";
       const [a, b] = await Promise.all([
-        fetch(`${apiBase}/kpis${suffix}`),
-        fetch(`${apiBase}/dashboard/breakdowns${suffix}`),
+        fetch(`${apiBase}/kpis${suffix}`, { credentials: "include" }),
+        fetch(`${apiBase}/dashboard/breakdowns${suffix}`, { credentials: "include" }),
       ]);
       if (!a.ok || !b.ok) throw new Error("Metering analytics unavailable");
       return { kpis: (await a.json()) as Kpis, breakdowns: (await b.json()) as Breakdowns };

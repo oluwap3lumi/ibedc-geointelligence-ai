@@ -190,12 +190,9 @@ export function AppShell({
             <Search />
           </Button>
           <ThemeToggle />
-          <div
-            className="hidden size-8 place-items-center rounded-full border border-primary/25 bg-primary/10 text-xs font-semibold text-primary sm:grid"
-            aria-label="Signed in as administrator"
-          >
-            AD
-          </div>
+          <Link href="/sign-in" className="text-sm font-semibold text-primary hover:underline">
+            Session
+          </Link>
         </header>
         <main
           id="main-content"

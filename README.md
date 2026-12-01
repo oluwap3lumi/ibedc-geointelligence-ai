@@ -11,10 +11,9 @@ Kwara, and an evidence-backed AI Data Copilot.
 
 ## Current status
 
-Phase 1 is complete: the private workbook can be profiled and idempotently ingested into a
-traceable PostGIS schema, documented KPIs are exposed through read-only `/api/v1` endpoints, and
-CI validates migrations and ingest using only the 300-row synthetic fixture. Phase 2 has not
-started.
+Phase 4 is tagged `v0.4.0`. The executive dashboard, GIS workspace, Copilot and reports are
+available locally. Phase 5 production readiness is in progress. CI validates migrations, ingest
+and application flows using synthetic data.
 
 ## Prerequisites
 
@@ -27,6 +26,12 @@ started.
 
 Copy `.env.example` to `.env` and replace the local-only database password. Never place the real
 workbook anywhere except `data/private/`.
+
+Set `AUTH_MODE=dev`, generate an independent random `AUTH_SIGNING_KEY` of at least 32 bytes,
+and set a distinct random password of at least 16 bytes for each local role you need. Leave
+unused roles blank. For host-side API runs, supply the same settings to the API process.
+Use the **Session** link in the web app to sign in. Use the same hostname for the web and
+API origins, such as `localhost` on both ports, so the browser sends the session cookie.
 
 ```text
 make dev

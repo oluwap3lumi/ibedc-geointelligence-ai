@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import Field
 from sqlalchemy.orm import Session
 
+from app.core.auth import EXPORT_ROLES, Authenticated, require_analyst
 from app.core.config import Settings, get_settings
 from app.db.dependencies import get_db_session
 from app.services.assets import (
@@ -293,7 +294,7 @@ def _safe_csv_value(value: Any) -> Any:
     return value
 
 
-@router.get("/assets/export.csv", tags=["assets"])
+@router.get("/assets/export.csv", tags=["assets"], dependencies=[Depends(require_analyst)])
 def export_assets_csv(
     session: DatabaseSession,
     settings: ApplicationSettings,
@@ -346,25 +347,29 @@ def export_assets_csv(
 
 @router.get("/assets/rows/{row_id}", response_model=AssetDetail, tags=["assets"])
 def read_asset_row(
-    row_id: int, session: DatabaseSession, settings: ApplicationSettings
+    row_id: int, session: DatabaseSession, settings: ApplicationSettings, identity: Authenticated
 ) -> AssetDetail:
     """Return one exact V1-scoped register row and its quality flags."""
 
     result = get_asset_row(session, row_id, settings.v1_states)
     if result is None:
         raise HTTPException(status_code=404, detail="Asset row not found in V1 scope")
+    if identity.role not in EXPORT_ROLES:
+        return result.model_copy(update={"data_quality_issues": []})
     return result
 
 
 @router.get("/assets/{asset_id}", response_model=AssetDetail, tags=["assets"])
 def read_asset(
-    asset_id: str, session: DatabaseSession, settings: ApplicationSettings
+    asset_id: str, session: DatabaseSession, settings: ApplicationSettings, identity: Authenticated
 ) -> AssetDetail:
     """Return one V1-scoped asset and its quality flags."""
 
     result = get_asset(session, asset_id, settings.v1_states)
     if result is None:
         raise HTTPException(status_code=404, detail="Asset not found in V1 scope")
+    if identity.role not in EXPORT_ROLES:
+        return result.model_copy(update={"data_quality_issues": []})
     return result
 
 
@@ -402,7 +407,12 @@ def read_data_quality_summary(
     )
 
 
-@router.get("/data-quality/issues", response_model=DataQualityIssuePage, tags=["data-quality"])
+@router.get(
+    "/data-quality/issues",
+    response_model=DataQualityIssuePage,
+    tags=["data-quality"],
+    dependencies=[Depends(require_analyst)],
+)
 def read_data_quality_issues(
     session: DatabaseSession,
     settings: ApplicationSettings,

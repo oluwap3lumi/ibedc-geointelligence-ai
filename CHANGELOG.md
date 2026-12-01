@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- Signed development sessions with API role checks and session-bound Copilot exports.
+
 ### Performance
 
 - Record full-register API timings, production JavaScript sizes and draft map and table budgets.

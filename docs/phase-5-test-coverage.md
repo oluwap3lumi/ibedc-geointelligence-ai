@@ -22,9 +22,11 @@ expiry at the cutoff and conversation reset.
 ## Access-control verification
 
 The current API tests verify production gating for Copilot chat and report generation, request
-origin checks for Copilot chat, and private export ownership. Viewer, analyst and admin
-authorization remains unverified because the API has no role-aware identity dependency.
-Public-facing deployment requires the access-control task and API tests for this matrix.
+origin checks for Copilot chat, and private export ownership. The API tests exercise the
+development viewer, analyst and admin sessions against the register, issue and export
+permissions below. They also verify session expiry, tampering, denied Copilot report
+dispatch, and cross-account export isolation. Production identity and admin operations
+still need integration tests once those interfaces are available.
 
 | Operation | Anonymous | Viewer | Analyst | Admin |
 | --- | --- | --- | --- | --- |

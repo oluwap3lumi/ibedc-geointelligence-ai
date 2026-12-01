@@ -65,7 +65,10 @@ export function FilterProvider({ children }: { children: ReactNode }) {
     if (state) query.set("state", state);
     if (region) query.set("region", region);
     if (businessHubId) query.set("business_hub_id", businessHubId);
-    fetch(`${apiBase}/filters/options?${query}`, { signal: controller.signal })
+    fetch(`${apiBase}/filters/options?${query}`, {
+      signal: controller.signal,
+      credentials: "include",
+    })
       .then((response) => {
         if (!response.ok) throw new Error(`Filter service returned ${response.status}`);
         return response.json() as Promise<FilterOptions>;

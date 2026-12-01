@@ -66,7 +66,7 @@ export class ApiGeoJsonDataSource implements MapDataSource {
     Object.entries(request.filters).forEach(([key, value]) => {
       if (value) url.searchParams.set(key, value);
     });
-    const response = await fetch(url, { signal });
+    const response = await fetch(url, { signal, credentials: "include" });
     if (!response.ok) throw new Error(`Map data request failed with status ${response.status}`);
     return (await response.json()) as MapFeatureCollection;
   }

@@ -234,7 +234,10 @@ export function MapWorkspace() {
       } else {
         params.set("radius_metres", String(radius * 1000));
       }
-      const response = await fetch(`${apiBase}/map/${spatialMode}?${params}`, { signal });
+      const response = await fetch(`${apiBase}/map/${spatialMode}?${params}`, {
+        signal,
+        credentials: "include",
+      });
       if (!response.ok) throw new Error("Spatial query failed");
       return (await response.json()) as components["schemas"][
         "DistanceMeasurement" | "NearbyAssets"];
@@ -385,11 +388,20 @@ export function MapWorkspace() {
     if (!view || !map || !apiBase || !demoVisible) return;
     let disposed = false;
     let layer: GeoJSONLayer | undefined;
+    let layerUrl: string | undefined;
+    const controller = new AbortController();
     void import("@arcgis/core/layers/GeoJSONLayer.js")
       .then(async ({ default: GeoJSONLayer }) => {
+        const response = await fetch(`${apiBase}/map/demo-network.geojson`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Demo layer unavailable");
+        const source = await response.blob();
         if (disposed) return;
+        layerUrl = URL.createObjectURL(source);
         layer = new GeoJSONLayer({
-          url: `${apiBase}/map/demo-network.geojson`,
+          url: layerUrl,
           title: "DEMO DATA · Feeder routes and connectivity",
           renderer: {
             type: "unique-value",
@@ -415,11 +427,13 @@ export function MapWorkspace() {
       });
     return () => {
       disposed = true;
+      controller.abort();
       demoLayerRef.current = null;
       if (layer) {
         if (!map.destroyed) map.remove(layer);
         layer.destroy();
       }
+      if (layerUrl) URL.revokeObjectURL(layerUrl);
     };
   }, [view, apiBase, demoVisible]);
 

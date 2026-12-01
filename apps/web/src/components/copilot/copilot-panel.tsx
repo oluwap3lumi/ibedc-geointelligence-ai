@@ -75,6 +75,7 @@ export function CopilotPanel({ embedded }: { embedded: boolean }) {
       if (response.status === 503) {
         throw new Error("Copilot is unavailable in this environment.");
       }
+      if (response.status === 401) throw new Error("Sign in to use Copilot.");
       if (response.status === 409 && regenerate) {
         throw new Error("This turn can no longer be regenerated. Send it again as a new question.");
       }

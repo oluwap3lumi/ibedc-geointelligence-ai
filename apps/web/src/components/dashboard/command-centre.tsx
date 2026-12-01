@@ -119,8 +119,11 @@ export function CommandCentre() {
     const controller = new AbortController();
     const suffix = query ? `?${query}` : "";
     Promise.all([
-      fetch(`${apiBase}/kpis${suffix}`, { signal: controller.signal }),
-      fetch(`${apiBase}/dashboard/breakdowns${suffix}`, { signal: controller.signal }),
+      fetch(`${apiBase}/kpis${suffix}`, { signal: controller.signal, credentials: "include" }),
+      fetch(`${apiBase}/dashboard/breakdowns${suffix}`, {
+        signal: controller.signal,
+        credentials: "include",
+      }),
     ])
       .then(async ([kpisResponse, breakdownsResponse]) => {
         if (!kpisResponse.ok || !breakdownsResponse.ok)

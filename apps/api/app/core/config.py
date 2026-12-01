@@ -13,6 +13,12 @@ class Settings(BaseSettings):
     app_name: str = "IBEDC GeoIntelligence API"
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    auth_mode: Literal["disabled", "dev"] = "disabled"
+    auth_signing_key: SecretStr | None = None
+    auth_dev_viewer_password: SecretStr | None = None
+    auth_dev_analyst_password: SecretStr | None = None
+    auth_dev_admin_password: SecretStr | None = None
+    auth_session_seconds: int = Field(default=900, ge=60, le=3600)
     database_url: SecretStr | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     v1_states: tuple[str, ...] = ("OYO", "OGUN", "KWARA")

@@ -33,13 +33,14 @@ export function DataQualityWorkspace() {
     queryFn: async () => {
       const response = await fetch(
         `${apiBase}/data-quality/summary${baseQuery ? `?${baseQuery}` : ""}`,
+        { credentials: "include" },
       );
       if (!response.ok) throw new Error("Summary unavailable");
       return response.json() as Promise<Summary>;
     },
     enabled: Boolean(apiBase),
   });
-  const issues = useQuery<IssuePage>({
+  const issues = useQuery<IssuePage | null>({
     queryKey: ["data-quality-issues", filters, page, rule, severity],
     queryFn: async () => {
       const params = new URLSearchParams(baseQuery);
@@ -47,7 +48,10 @@ export function DataQualityWorkspace() {
       params.set("page_size", "50");
       if (rule) params.set("rule_id", rule);
       if (severity) params.set("severity", severity);
-      const response = await fetch(`${apiBase}/data-quality/issues?${params}`);
+      const response = await fetch(`${apiBase}/data-quality/issues?${params}`, {
+        credentials: "include",
+      });
+      if (response.status === 403) return null;
       if (!response.ok) throw new Error("Issues unavailable");
       return response.json() as Promise<IssuePage>;
     },
@@ -144,7 +148,9 @@ export function DataQualityWorkspace() {
             Normalized context only. Open the exact register row for full governed detail.
           </p>
         </div>
-        {issues.data.rows.length === 0 ? (
+        {issues.data === null ? (
+          <p className="p-5 text-sm text-muted-foreground">Issue details require analyst access.</p>
+        ) : issues.data.rows.length === 0 ? (
           <div className="p-5">
             <EmptyState
               title="No matching issues"
@@ -195,29 +201,31 @@ export function DataQualityWorkspace() {
             </table>
           </div>
         )}
-        <div className="flex items-center justify-between border-t border-border p-4 text-sm">
-          <p>
-            {formatNumber(issues.data.total)} issues · Page {page}
-          </p>
-          <div className="flex gap-2">
-            <button
-              aria-label="Previous issue page"
-              disabled={page === 1}
-              onClick={() => setPage((value) => value - 1)}
-              className="grid size-8 place-items-center rounded border border-input disabled:opacity-40"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              aria-label="Next issue page"
-              disabled={page * 50 >= issues.data.total}
-              onClick={() => setPage((value) => value + 1)}
-              className="grid size-8 place-items-center rounded border border-input disabled:opacity-40"
-            >
-              <ChevronRight className="size-4" />
-            </button>
+        {issues.data && (
+          <div className="flex items-center justify-between border-t border-border p-4 text-sm">
+            <p>
+              {formatNumber(issues.data.total)} issues · Page {page}
+            </p>
+            <div className="flex gap-2">
+              <button
+                aria-label="Previous issue page"
+                disabled={page === 1}
+                onClick={() => setPage((value) => value - 1)}
+                className="grid size-8 place-items-center rounded border border-input disabled:opacity-40"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                aria-label="Next issue page"
+                disabled={page * 50 >= issues.data.total}
+                onClick={() => setPage((value) => value + 1)}
+                className="grid size-8 place-items-center rounded border border-input disabled:opacity-40"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </section>
     </div>
   );

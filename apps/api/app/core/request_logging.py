@@ -34,6 +34,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         duration_ms = round((perf_counter() - started_at) * 1000, 2)
         response.headers["X-Request-ID"] = request_id
+        if request.url.path.startswith("/api/v1/") and "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "private, no-store"
         logger.info(
             "request_completed",
             extra={

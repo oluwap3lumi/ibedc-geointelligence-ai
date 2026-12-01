@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 from time import monotonic
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
@@ -33,6 +33,7 @@ from app.ai.tools.report_builder import (
     run_report_builder,
 )
 from app.ai.tools.spatial_proximity import SPATIAL_PROXIMITY, ProximityRunner, run_spatial_proximity
+from app.core.auth import EXPORT_ROLES, Authenticated, require_analyst
 from app.services.report_exports import MIME_TYPES, ReportExportStore
 from app.services.report_snapshot import MapSnapshotInput, validate_snapshot
 
@@ -108,6 +109,7 @@ async def complete_turn(
     snapshot_date: str = "",
     export_store: ReportExportStore | None = None,
     owner: str = "",
+    can_export: bool = False,
 ) -> FinalMessage:
     """Dispatch at most one validated tool and render its evidence locally."""
 
@@ -125,7 +127,7 @@ async def complete_turn(
             "They are excluded from register evidence."
         )
     tools: tuple[FunctionTool, ...] = (ASSET_QUERY, CHART_GENERATOR)
-    if snapshot_date:
+    if snapshot_date and can_export:
         tools = (*tools, REPORT_BUILDER)
     if map_runner is not None:
         tools = (*tools, GIS_MAP_FILTER)
@@ -145,7 +147,7 @@ async def complete_turn(
             source, envelope = await asyncio.to_thread(
                 run_chart_generator, call.arguments, runner, states
             )
-        elif call.name == REPORT_BUILDER.name and snapshot_date:
+        elif call.name == REPORT_BUILDER.name and snapshot_date and can_export:
             source, envelope = await asyncio.to_thread(
                 _prepare_report, call.arguments, runner, states, snapshot_date, export_store, owner
             )
@@ -221,7 +223,7 @@ def create_chat_router(
     def attach_session(response: Response, request: Request, session_id: str) -> None:
         response.set_cookie(
             COOKIE,
-            session_id,
+            session_id.rsplit(".", 1)[-1],
             httponly=True,
             secure=request.url.scheme == "https",
             samesite="strict",
@@ -236,11 +238,12 @@ def create_chat_router(
             evicted = next(key for key in histories if key not in active)
             del histories[evicted]
 
-    @router.post("/reports", tags=["reports"])
+    @router.post("/reports", tags=["reports"], dependencies=[Depends(require_analyst)])
     async def generate_report(
         body: StandaloneReportRequest,
         request: Request,
         response: Response,
+        identity: Authenticated,
     ) -> ToolEnvelope:
         """Generate a governed report without invoking a model."""
 
@@ -250,10 +253,12 @@ def create_chat_router(
         enforce_rate_limit(request)
         if len(active) >= 8:
             raise HTTPException(429, "Report service is busy")
-        existing = request.cookies.get(COOKIE, "")
+        existing = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if existing in active:
             raise HTTPException(409, "A session request is already running")
-        session_id = existing if existing in histories else secrets.token_urlsafe(32)
+        session_id = existing
+        if existing not in histories:
+            session_id = f"{identity.session_id}.{secrets.token_urlsafe(32)}"
         active.add(session_id)
         try:
             _, report = await asyncio.wait_for(
@@ -282,11 +287,16 @@ def create_chat_router(
         response.headers["Cache-Control"] = "no-store"
         return report
 
-    @router.get("/exports/{token}", response_class=FileResponse, tags=["copilot"])
-    async def download(token: str, request: Request) -> FileResponse:
+    @router.get(
+        "/exports/{token}",
+        response_class=FileResponse,
+        tags=["copilot"],
+        dependencies=[Depends(require_analyst)],
+    )
+    async def download(token: str, request: Request, identity: Authenticated) -> FileResponse:
         """Deliver a valid private report download for the owning session."""
 
-        owner = request.cookies.get(COOKIE, "")
+        owner = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if export_store is None or owner not in histories:
             raise HTTPException(404, "Export unavailable")
         path = await asyncio.to_thread(export_store.resolve, token, owner)
@@ -301,12 +311,12 @@ def create_chat_router(
         )
 
     @router.post("/reset", status_code=204, tags=["copilot"])
-    async def reset(request: Request) -> Response:
+    async def reset(request: Request, identity: Authenticated) -> Response:
         """Clear only the requesting browser's conversation."""
 
         check_origin(request)
         enforce_rate_limit(request)
-        session_id = request.cookies.get(COOKIE, "")
+        session_id = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if session_id in active:
             raise HTTPException(409, "A conversation turn is already running")
         histories.pop(session_id, None)
@@ -321,7 +331,7 @@ def create_chat_router(
         return response
 
     @router.post("/chat", response_class=StreamingResponse, tags=["copilot"])
-    async def chat(body: ChatInput, request: Request) -> StreamingResponse:
+    async def chat(body: ChatInput, request: Request, identity: Authenticated) -> StreamingResponse:
         """Stream a completed answer or a sanitized failure."""
 
         if client is None:
@@ -330,11 +340,11 @@ def create_chat_router(
             raise HTTPException(429, "Copilot is busy")
         check_origin(request)
         enforce_rate_limit(request)
-        session_id = request.cookies.get(COOKIE, "")
+        session_id = f"{identity.session_id}.{request.cookies.get(COOKIE, '')}"
         if session_id in active:
             raise HTTPException(409, "A conversation turn is already running")
         if session_id not in histories:
-            session_id = secrets.token_urlsafe(32)
+            session_id = f"{identity.session_id}.{secrets.token_urlsafe(32)}"
         history = histories.get(session_id, [])
         if body.regenerate:
             if (
@@ -359,10 +369,11 @@ def create_chat_router(
                     states,
                     map_runner,
                     proximity_runner,
-                    quality_runner,
+                    quality_runner if identity.role in EXPORT_ROLES else None,
                     snapshot_date,
                     export_store,
                     session_id,
+                    can_export=identity.role in EXPORT_ROLES,
                 )
             )
             try:

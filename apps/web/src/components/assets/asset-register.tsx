@@ -78,7 +78,7 @@ function AssetDrawer({ rowId, onClose }: { rowId: number; onClose: () => void })
   const detail = useQuery<AssetDetail>({
     queryKey: ["asset-detail", rowId],
     queryFn: async () => {
-      const response = await fetch(`${apiBase}/assets/rows/${rowId}`);
+      const response = await fetch(`${apiBase}/assets/rows/${rowId}`, { credentials: "include" });
       if (!response.ok) throw new Error("Asset detail unavailable");
       return response.json() as Promise<AssetDetail>;
     },
@@ -228,6 +228,7 @@ export function AssetRegister() {
     queryFn: async () => {
       const response = await fetch(
         requestUrl(apiBase ?? "", filters, page, pageSize, sortBy, direction, search),
+        { credentials: "include" },
       );
       if (!response.ok) throw new Error("Asset register unavailable");
       return response.json() as Promise<AssetPage>;
