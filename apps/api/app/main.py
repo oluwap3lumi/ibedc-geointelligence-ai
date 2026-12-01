@@ -27,6 +27,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.request_limits import RequestBodyLimit
 from app.core.request_logging import RequestLoggingMiddleware
+from app.db.readiness import DatabaseReadiness
 from app.services.report_exports import ReportExportStore
 
 
@@ -36,6 +37,12 @@ class HealthResponse(BaseModel):
     status: str
     service: str
     environment: str
+
+
+class ReadinessResponse(BaseModel):
+    """Database and schema readiness without diagnostic details."""
+
+    ready: bool
 
 
 def create_app(
@@ -52,12 +59,18 @@ def create_app(
     resolved_settings = settings or get_settings()
     configure_logging(resolved_settings)
     export_store: ReportExportStore | None = None
+    database_url = resolved_settings.database_url
+    readiness = DatabaseReadiness(database_url.get_secret_value()) if database_url else None
 
     @asynccontextmanager
     async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
         store = export_store
         if store is None:
-            yield
+            try:
+                yield
+            finally:
+                if readiness is not None:
+                    readiness.engine.dispose()
             return
 
         async def prune() -> None:
@@ -81,6 +94,8 @@ def create_app(
         finally:
             stop.set()
             await cleanup
+            if readiness is not None:
+                readiness.engine.dispose()
 
     application = FastAPI(
         title=resolved_settings.app_name,
@@ -188,6 +203,15 @@ def create_app(
             service="api",
             environment=resolved_settings.app_env,
         )
+
+    @application.get("/ready", response_model=ReadinessResponse, tags=["system"])
+    def ready(response: Response) -> ReadinessResponse:
+        """Require the runtime database and packaged migration heads."""
+        available = readiness is not None and readiness.check()
+        response.headers["Cache-Control"] = "no-store"
+        if not available:
+            response.status_code = 503
+        return ReadinessResponse(ready=available)
 
     return application
 

@@ -1642,6 +1642,18 @@
         "title": "RatingMetric",
         "type": "object"
       },
+      "ReadinessResponse": {
+        "description": "Database and schema readiness without diagnostic details.",
+        "properties": {
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": ["ready"],
+        "title": "ReadinessResponse",
+        "type": "object"
+      },
       "SessionInfo": {
         "description": "The active role, without the signed credential.",
         "properties": {
@@ -4029,6 +4041,26 @@
           }
         },
         "summary": "Health",
+        "tags": ["system"]
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "Require the runtime database and packaged migration heads.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready",
         "tags": ["system"]
       }
     }
