@@ -146,4 +146,4 @@ jobs:
           docker save --output "${RUNNER_TEMP}/ibedc-image.tar" "ibedc-${APP_NAME}:ci"
           docker run --rm --mount "type=bind,src=${RUNNER_TEMP}/ibedc-image.tar,dst=/scan/image.tar,readonly" \
             aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa \
-            image --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+            image --timeout 15m --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
