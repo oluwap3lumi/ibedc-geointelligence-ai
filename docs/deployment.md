@@ -115,3 +115,9 @@ invalid. The second run reused the completed batch. A custom-format archive rest
 fresh database with identical staging, cleaned and batch counts, matching migration revision,
 PostGIS and the read-only grants. The API became ready after its connection switched to the
 restored database.
+
+The Docker builder had about 8 GiB of memory. The first web build was killed by the
+kernel during Turbopack compilation. The two-task retry exhausted swap before producing
+an image and was stopped. The web image build and full-stack smoke checks still need a
+Linux builder with additional memory. Rollback to an earlier image pair remains
+unverified. The database restore and connection cutover were verified independently.
