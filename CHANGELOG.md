@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Performance
+
+- Record full-register API timings, production JavaScript sizes and draft map and table budgets.
+
 ### Tests
 
 - Verify export-link expiry at the cutoff and document browser coverage and pending RBAC tests.
