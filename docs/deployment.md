@@ -121,3 +121,10 @@ kernel during Turbopack compilation. The two-task retry exhausted swap before pr
 an image and was stopped. The web image build and full-stack smoke checks still need a
 Linux builder with additional memory. Rollback to an earlier image pair remains
 unverified. The database restore and connection cutover were verified independently.
+
+On 2 December 2026, the Tailwind loader was narrowed to the `globals.css` filename.
+Chromium verified both the Tailwind spacing token and the ArcGIS dark-theme outline
+style on the keyless map. A clean production build with the verified rule still
+reached about 6.6 GiB of compiler resident memory and was stopped at 210 MiB of
+remaining Docker swap after approximately 19 minutes. Docker stayed responsive.
+The production image and full-stack smoke check still require a larger Linux builder.
