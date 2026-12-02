@@ -558,6 +558,8 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("DSS asset layer")).toBeVisible();
   await expect(page.getByText("0 of 2 matched records mappable")).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator("html")).toHaveCSS("--spacing", /^0?\.25rem$/);
+  await expect(page.locator(".esri-view").first()).toHaveCSS("--esri-view-outline-offset", "-2px");
   await expect(page.getByRole("region", { name: "Shared data filters" })).toBeVisible();
   await expect(page.getByRole("list", { name: "DSS operating status legend" })).toBeVisible();
   await page.getByRole("checkbox", { name: "Show DSS assets" }).uncheck();
