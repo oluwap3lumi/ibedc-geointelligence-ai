@@ -675,7 +675,8 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
           excluded_invalid_coordinates: 0,
           viewport_matches: features.length,
           returned_features: features.length,
-          truncated: false,
+          // Require a viewport reload after zoom so the test can wait for it before filtering.
+          truncated: !state,
         },
       },
     });
@@ -689,11 +690,22 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   const bounds = await map.boundingBox();
   if (!bounds) throw new Error("Map has no rendered bounds");
   const center = { x: bounds.width / 2, y: bounds.height / 2 };
-  await map.click({ position: { x: center.x + 8, y: center.y } });
-  await expect(page.getByText("2 in view", { exact: true })).toBeVisible();
+  await Promise.all([
+    page.waitForRequest(
+      (request) => {
+        if (!request.url().includes("/map/assets.geojson?")) return false;
+        const params = new URL(request.url()).searchParams;
+        return (
+          Number(params.get("xmax")) - Number(params.get("xmin")) < (viewportWidths.get("") ?? 0)
+        );
+      },
+      { timeout: 30_000 },
+    ),
+    map.click({ position: center }),
+  ]);
   await page.getByLabel("State", { exact: true }).selectOption("OYO");
   await expect(page).toHaveURL(/state=OYO/, { timeout: 30_000 });
-  await expect(page.getByText("1 in view", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 in view", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect(viewportWidths.get("OYO")).toBeLessThan(viewportWidths.get("") ?? 0);
   const details = page.getByRole("complementary", { name: "DSS details" });
   await expect(async () => {

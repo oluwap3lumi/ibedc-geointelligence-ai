@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 
-- Center cluster zoom on the marker and wait for filtered map points to become interactive.
+- Center cluster zoom on the marker, use map scale in keyless views, and wait for filtered points to become interactive.
 - Generate Next.js route types before standalone type checking on clean checkouts.
 
 ### Deployment

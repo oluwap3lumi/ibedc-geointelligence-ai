@@ -322,7 +322,7 @@ export function MapWorkspace() {
             setAsset(undefined);
             void view
               .goTo(
-                { target: hit.graphic.geometry ?? event.mapPoint, zoom: view.zoom + 2 },
+                { target: hit.graphic.geometry ?? event.mapPoint, scale: view.scale / 4 },
                 { animate: false },
               )
               .catch(() => {
