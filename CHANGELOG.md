@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Fixed
+
+- Generate Next.js route types before standalone type checking on clean checkouts.
+
 ### Deployment
 
 - Add non-root production API and Next.js images, a private Compose stack with migration
