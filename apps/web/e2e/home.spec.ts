@@ -628,6 +628,7 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
     (V1_MAP_EXTENT.xmin + V1_MAP_EXTENT.xmax) / 2,
     (V1_MAP_EXTENT.ymin + V1_MAP_EXTENT.ymax) / 2,
   ];
+  const viewportWidths = new Map<string, number>();
   await page.route("**/api/v1/filters/options**", (route) =>
     route.fulfill({
       json: {
@@ -643,7 +644,11 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
     }),
   );
   await page.route("**/api/v1/map/assets.geojson?**", (route) => {
-    const state = new URL(route.request().url()).searchParams.get("state");
+    const params = new URL(route.request().url()).searchParams;
+    const state = params.get("state") ?? "";
+    if (!viewportWidths.has(state)) {
+      viewportWidths.set(state, Number(params.get("xmax")) - Number(params.get("xmin")));
+    }
     const features = [1, 2].slice(0, state ? 1 : 2).map((id) => ({
       type: "Feature",
       id,
@@ -684,17 +689,12 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   const bounds = await map.boundingBox();
   if (!bounds) throw new Error("Map has no rendered bounds");
   const center = { x: bounds.width / 2, y: bounds.height / 2 };
-  const requests: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/map/assets.geojson?")) requests.push(request.url());
-  });
-  await map.click({ position: center });
+  await map.click({ position: { x: center.x + 8, y: center.y } });
   await expect(page.getByText("2 in view", { exact: true })).toBeVisible();
   await page.getByLabel("State", { exact: true }).selectOption("OYO");
   await expect(page).toHaveURL(/state=OYO/, { timeout: 30_000 });
   await expect(page.getByText("1 in view", { exact: true })).toBeVisible();
-  expect(requests.length).toBeGreaterThan(0);
-  expect(requests.every((url) => new URL(url).searchParams.get("state") === "OYO")).toBe(true);
+  expect(viewportWidths.get("OYO")).toBeLessThan(viewportWidths.get("") ?? 0);
   const details = page.getByRole("complementary", { name: "DSS details" });
   await expect(async () => {
     await map.click({ position: center });

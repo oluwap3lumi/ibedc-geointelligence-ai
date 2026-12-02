@@ -321,7 +321,10 @@ export function MapWorkspace() {
           if (hit?.type === "graphic" && hit.graphic.isAggregate) {
             setAsset(undefined);
             void view
-              .goTo({ target: event.mapPoint, zoom: view.zoom + 2 }, { animate: false })
+              .goTo(
+                { target: hit.graphic.geometry ?? event.mapPoint, zoom: view.zoom + 2 },
+                { animate: false },
+              )
               .catch(() => {
                 if (current) setZoomFailed(true);
               });
@@ -500,7 +503,7 @@ export function MapWorkspace() {
       import("@arcgis/core/core/reactiveUtils.js"),
       import("@arcgis/core/geometry/support/webMercatorUtils.js"),
     ])
-      .then(([{ default: GeoJSONLayer }, { watch }, { webMercatorToGeographic }]) => {
+      .then(([{ default: GeoJSONLayer }, { watch, whenOnce }, { webMercatorToGeographic }]) => {
         if (disposed) return;
         const handle = watch(
           () => (view.stationary ? view.extent : null),
@@ -582,9 +585,13 @@ export function MapWorkspace() {
                   layer.destroy();
                   URL.revokeObjectURL(url);
                 };
-                layerRef.current = layer;
                 map.add(layer);
-                await view.whenLayerView(layer);
+                const layerView = await view.whenLayerView(layer);
+                await whenOnce(() => !layerView.updating, controller.signal);
+                if (controller.signal.aborted) return;
+                layer.visible = layerSettings.current.visible;
+                layer.opacity = layerSettings.current.opacity;
+                layerRef.current = layer;
               }
               if (!controller.signal.aborted) {
                 featuresRef.current = result.features;

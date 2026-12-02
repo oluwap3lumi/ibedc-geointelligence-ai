@@ -127,4 +127,6 @@ Chromium verified both the Tailwind spacing token and the ArcGIS dark-theme outl
 style on the keyless map. A clean production build with the verified rule still
 reached about 6.6 GiB of compiler resident memory and was stopped at 210 MiB of
 remaining Docker swap after approximately 19 minutes. Docker stayed responsive.
-The production image and full-stack smoke check still require a larger Linux builder.
+GitHub Actions subsequently built both patched production images and passed both
+vulnerability scans. The full-stack smoke check and earlier-image rollback still await
+verification. [Production image scan run](https://github.com/oluwap3lumi/ibedc-geointelligence-ai/actions/runs/46849789451)
