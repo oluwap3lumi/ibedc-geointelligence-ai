@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Security
 
 - Upgrade apt, zstd and zlib in the production API image to the Debian fixed versions or newer.
+- Patch Debian packages in the web runtime and omit the bundled npm installation from it.
 - Bound sign-in, Copilot and export requests, expire generated files automatically, add
   browser response headers and audit Python dependencies and development images in CI.
 - Update the transitive Windows dependency `cross-spawn` to resolve the critical npm advisory.
