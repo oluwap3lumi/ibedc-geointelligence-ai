@@ -1,6 +1,22 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { isAbsolute, relative, resolve } from "node:path";
 import { V1_MAP_EXTENT } from "../src/lib/map-config";
+
+test.beforeEach(async ({ context }) => {
+  const assets = resolve("node_modules/@arcgis/core/assets");
+  const prefix = /^https:\/\/js\.arcgis\.com\/[^/]+\/@arcgis\/core\/assets\//;
+  await context.route(prefix, async (route) => {
+    const url = new URL(route.request().url());
+    const asset = resolve(assets, url.href.replace(prefix, "").split("?")[0]);
+    const localPath = relative(assets, asset);
+    if (!localPath || localPath.startsWith("..") || isAbsolute(localPath)) {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ path: asset, headers: { "Access-Control-Allow-Origin": "*" } });
+  });
+});
 
 test("filters the administrator audit log and pages to older events", async ({ page }) => {
   test.setTimeout(90_000);
@@ -629,6 +645,7 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
     (V1_MAP_EXTENT.ymin + V1_MAP_EXTENT.ymax) / 2,
   ];
   const viewportWidths = new Map<string, number>();
+  const exactBounds = new Map<string, { xmin: number; ymin: number; xmax: number; ymax: number }>();
   await page.route("**/api/v1/filters/options**", (route) =>
     route.fulfill({
       json: {
@@ -646,6 +663,12 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   await page.route("**/api/v1/map/assets.geojson?**", (route) => {
     const params = new URL(route.request().url()).searchParams;
     const state = params.get("state") ?? "";
+    exactBounds.set(state, {
+      xmin: Number(params.get("xmin")),
+      ymin: Number(params.get("ymin")),
+      xmax: Number(params.get("xmax")),
+      ymax: Number(params.get("ymax")),
+    });
     if (!viewportWidths.has(state)) {
       viewportWidths.set(state, Number(params.get("xmax")) - Number(params.get("xmin")));
     }
@@ -676,7 +699,7 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
           viewport_matches: features.length,
           returned_features: features.length,
           // Require a viewport reload after zoom so the test can wait for it before filtering.
-          truncated: !state,
+          truncated: true,
         },
       },
     });
@@ -708,18 +731,26 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   await expect(page.getByText("1 in view", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect(viewportWidths.get("OYO")).toBeLessThan(viewportWidths.get("") ?? 0);
   const details = page.getByRole("complementary", { name: "DSS details" });
-  await expect(async () => {
-    await map.click({ position: center });
-    await expect(details.getByRole("heading", { name: "Synthetic DSS 1" })).toBeVisible({
-      timeout: 1000,
-    });
-  }).toPass({ timeout: 15_000 });
+  const viewport = await map.boundingBox();
+  const viewportBounds = exactBounds.get("OYO");
+  if (!viewport || !viewportBounds) throw new Error("Missing the filtered map viewport");
+  // The keyless fixture uses WGS84, so its exact viewport bounds project linearly.
+  const { xmin, ymin, xmax, ymax } = viewportBounds;
+  const marker = {
+    x: ((coordinates[0] - xmin) / (xmax - xmin)) * viewport.width,
+    y: ((ymax - coordinates[1]) / (ymax - ymin)) * viewport.height,
+  };
+  await map.click({ position: marker });
+  await expect(details.getByRole("heading", { name: "Synthetic DSS 1" })).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(details.getByRole("link", { name: "Open register record" })).toHaveAttribute(
     "href",
     /\/assets\?.*row=1/,
   );
+  const { x, y } = marker;
   await page.getByRole("button", { name: "Select rectangle" }).click();
-  await map.click({ position: { x: center.x - 50, y: center.y - 50 } });
-  await map.click({ position: { x: center.x + 50, y: center.y + 50 } });
+  await map.click({ position: { x: x - 25, y: y - 25 } });
+  await map.click({ position: { x: x + 25, y: y + 25 } });
   await expect(page.getByText("1 loaded assets selected · 0 inactive")).toBeVisible();
 });
