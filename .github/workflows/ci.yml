@@ -124,26 +124,29 @@ jobs:
         run: npm run test:e2e
 
   container-scan:
-    name: Container vulnerability scan
+    name: Production images and deployment smoke
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [api, web]
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build image without private inputs
-        env:
-          APP_NAME: ${{ matrix.app }}
-        run: docker build --target production --tag "ibedc-${APP_NAME}:ci" "apps/${APP_NAME}"
-      - name: Scan image for fixable high and critical vulnerabilities
-        env:
-          APP_NAME: ${{ matrix.app }}
+        id: build_images
         run: |
-          docker save --output "${RUNNER_TEMP}/ibedc-image.tar" "ibedc-${APP_NAME}:ci"
-          docker run --rm --mount "type=bind,src=${RUNNER_TEMP}/ibedc-image.tar,dst=/scan/image.tar,readonly" \
-            aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa \
-            image --timeout 15m --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          for app in api web; do
+            docker build --target production --tag "ibedc-${app}:ci" "apps/${app}"
+          done
+      - name: Smoke test the synthetic production deployment
+        run: bash scripts/smoke-production.sh
+      - name: Scan image for fixable high and critical vulnerabilities
+        if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}
+        run: |
+          result=0
+          for app in api web; do
+            docker save --output "${RUNNER_TEMP}/ibedc-image.tar" "ibedc-${app}:ci"
+            docker run --rm --mount "type=bind,src=${RUNNER_TEMP}/ibedc-image.tar,dst=/scan/image.tar,readonly" \
+              aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa \
+              image --timeout 15m --input /scan/image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 || result=1
+          done
+          exit "$result"

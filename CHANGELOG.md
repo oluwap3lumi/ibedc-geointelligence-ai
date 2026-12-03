@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Deployment
 
+- Smoke-test both production images together with isolated synthetic PostGIS in CI.
 - Add non-root production API and Next.js images, a private Compose stack with migration
   ordering, a database readiness probe and a recovery runbook.
 

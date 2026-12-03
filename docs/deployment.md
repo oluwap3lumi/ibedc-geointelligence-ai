@@ -130,3 +130,9 @@ remaining Docker swap after approximately 19 minutes. Docker stayed responsive.
 GitHub Actions subsequently built both patched production images and passed both
 vulnerability scans. The full-stack smoke check and earlier-image rollback still await
 verification. [Production image scan run](https://github.com/oluwap3lumi/ibedc-geointelligence-ai/actions/runs/46849789451)
+
+The CI deployment smoke check starts both production images with an empty, isolated PostGIS
+database and a synthetic read-only API login. It verifies migration ordering, readiness,
+the anonymous register access gate, and delivery of CSS and JavaScript from the web image.
+It uses the same images as the container scan. Restore and earlier-image rollback are
+separate checks.
