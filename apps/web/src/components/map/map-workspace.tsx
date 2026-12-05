@@ -249,9 +249,27 @@ export function MapWorkspace() {
     if (!view || (!visible && !spatialMode && !demoVisible)) return;
     let current = true;
     let click = 0;
+    const diagnostics =
+      process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_MAP_HIT_DIAGNOSTICS === "1";
+    const diagnose = (stage: string, details?: object) => {
+      if (diagnostics) {
+        console.debug("[map-hit] " + JSON.stringify({ stage, ...details }));
+      }
+    };
+    const pointerHandles = diagnostics
+      ? (["pointer-down", "pointer-up", "hold", "drag"] as const).map((type) =>
+          view.on(type, (event) => {
+            diagnose(event.type, {
+              time: Math.round(event.native.timeStamp),
+              button: event.button,
+            });
+          }),
+        )
+      : [];
     // Handle selection on pointer release without waiting for double-click recognition.
     const handle = view.on("immediate-click", (event) => {
       const clickId = ++click;
+      diagnose("immediate-click", { time: Math.round(event.native.timeStamp) });
       if (spatialMode) {
         const { longitude, latitude } = event.mapPoint;
         if (
@@ -306,14 +324,6 @@ export function MapWorkspace() {
       const include = [visible ? layer : null, demoVisible ? demoLayer : null].filter(
         (candidate) => candidate !== null,
       );
-      const diagnose = (stage: string, details?: object) => {
-        if (
-          process.env.NODE_ENV === "development" &&
-          process.env.NEXT_PUBLIC_MAP_HIT_DIAGNOSTICS === "1"
-        ) {
-          console.debug("[map-hit] " + JSON.stringify({ stage, ...details }));
-        }
-      };
       diagnose("click", { layers: include.length });
       if (!include.length) return;
       void view
@@ -366,6 +376,7 @@ export function MapWorkspace() {
     return () => {
       current = false;
       handle.remove();
+      pointerHandles.forEach((pointerHandle) => pointerHandle.remove());
     };
   }, [view, visible, selecting, spatialMode, origin, destination, demoVisible]);
 

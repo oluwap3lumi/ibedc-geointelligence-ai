@@ -748,22 +748,32 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   };
   const heading = details.getByRole("heading", { name: "Synthetic DSS 1" });
   await map.evaluate((element) => {
-    element.addEventListener(
+    for (const type of [
+      "pointerdown",
       "pointerup",
-      (event) => {
-        const target = event.target;
-        console.debug(
-          "[map-hit] " +
-            JSON.stringify({
-              stage: "pointerup",
-              mapSurface:
-                target instanceof Element && Boolean(target.closest(".esri-view-surface")),
-              targetTag: target instanceof Element ? target.tagName : undefined,
-            }),
-        );
-      },
-      { capture: true },
-    );
+      "pointercancel",
+      "lostpointercapture",
+    ] as const) {
+      element.addEventListener(
+        type,
+        (event) => {
+          if (!(event instanceof PointerEvent)) return;
+          const target = event.target;
+          console.debug(
+            "[map-hit] " +
+              JSON.stringify({
+                stage: event.type,
+                time: Math.round(event.timeStamp),
+                button: event.button,
+                mapSurface:
+                  target instanceof Element && Boolean(target.closest(".esri-view-surface")),
+                targetTag: target instanceof Element ? target.tagName : undefined,
+              }),
+          );
+        },
+        { capture: true },
+      );
+    }
   });
   // The filtered feature count can update before Chromium draws the replacement layer.
   await expect(async () => {
