@@ -740,10 +740,12 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
     x: ((coordinates[0] - xmin) / (xmax - xmin)) * viewport.width,
     y: ((ymax - coordinates[1]) / (ymax - ymin)) * viewport.height,
   };
-  await map.click({ position: marker });
-  await expect(details.getByRole("heading", { name: "Synthetic DSS 1" })).toBeVisible({
-    timeout: 15_000,
-  });
+  const heading = details.getByRole("heading", { name: "Synthetic DSS 1" });
+  // The filtered feature count can update before Chromium draws the replacement layer.
+  await expect(async () => {
+    if (!(await heading.isVisible())) await map.click({ position: marker, timeout: 5_000 });
+    await expect(heading).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 45_000, intervals: [1_000, 2_000] });
   await expect(details.getByRole("link", { name: "Open register record" })).toHaveAttribute(
     "href",
     /\/assets\?.*row=1/,
