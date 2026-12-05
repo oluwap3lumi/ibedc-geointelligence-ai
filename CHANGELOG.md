@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Fixed
 
 - Capture ArcGIS click diagnostics when the synthetic DSS browser test fails.
+- Handle map selection on ArcGIS pointer release.
 - Target the rendered DSS marker in the browser smoke test and retain synthetic traces on CI failures.
 - Center cluster zoom on the marker, use map scale in keyless views, and wait for filtered points to become interactive.
 - Generate Next.js route types before standalone type checking on clean checkouts.

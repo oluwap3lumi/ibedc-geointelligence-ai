@@ -249,7 +249,8 @@ export function MapWorkspace() {
     if (!view || (!visible && !spatialMode && !demoVisible)) return;
     let current = true;
     let click = 0;
-    const handle = view.on("click", (event) => {
+    // Handle selection on pointer release without waiting for double-click recognition.
+    const handle = view.on("immediate-click", (event) => {
       const clickId = ++click;
       if (spatialMode) {
         const { longitude, latitude } = event.mapPoint;

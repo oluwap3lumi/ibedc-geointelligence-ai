@@ -747,6 +747,24 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
     y: ((ymax - coordinates[1]) / (ymax - ymin)) * viewport.height,
   };
   const heading = details.getByRole("heading", { name: "Synthetic DSS 1" });
+  await map.evaluate((element) => {
+    element.addEventListener(
+      "pointerup",
+      (event) => {
+        const target = event.target;
+        console.debug(
+          "[map-hit] " +
+            JSON.stringify({
+              stage: "pointerup",
+              mapSurface:
+                target instanceof Element && Boolean(target.closest(".esri-view-surface")),
+              targetTag: target instanceof Element ? target.tagName : undefined,
+            }),
+        );
+      },
+      { capture: true },
+    );
+  });
   // The filtered feature count can update before Chromium draws the replacement layer.
   await expect(async () => {
     if (!(await heading.isVisible())) await map.click({ position: marker, timeout: 5_000 });
