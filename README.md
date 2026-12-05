@@ -60,6 +60,7 @@ If port 3000 is occupied, set `WEB_PORT` in the ignored `.env` file.
 ## Private deployment
 
 For private hosting, see the [deployment and recovery runbook](docs/deployment.md).
+For release verification and open production checks, see the [Phase 5 release report](docs/phase-5-release-report.md).
 
 ## Quality commands
 

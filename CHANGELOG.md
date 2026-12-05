@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Documentation
+
+- Record the Phase 5 release evidence and remaining private hosting checks.
+
+## [0.5.0] - 2026-12-05
+
 ### Fixed
 
 - Capture browser and ArcGIS pointer sequences when the synthetic DSS browser test fails.
