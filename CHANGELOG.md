@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Deployment
+
+- Add a GitHub Pages build for the public interface preview.
+
 ### Documentation
 
 - Record the Phase 5 release evidence and remaining private hosting checks.

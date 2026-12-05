@@ -65,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <AppQueryProvider>
                 <AppShell
                   enterpriseUrl={getEnterpriseGatewayUrl(process.env.ARCGIS_ENTERPRISE_URL)}
+                  pagesPreview={process.env.NEXT_PUBLIC_PAGES_PREVIEW === "1"}
                 >
                   {children}
                 </AppShell>

@@ -44,6 +44,20 @@ export default function SignInPage() {
     }
   }
 
+  if (process.env.NEXT_PUBLIC_PAGES_PREVIEW === "1") {
+    return (
+      <section className="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-6">
+        <h1 className="text-3xl font-semibold">Sign-in</h1>
+        <p className="text-sm text-muted-foreground">
+          Sign-in is available on the private deployment.
+        </p>
+        <Link href="/" className="text-sm font-semibold text-primary underline">
+          Return to Command Centre
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <section className="mx-auto max-w-md space-y-5 rounded-xl border border-border bg-card p-6">
       <h1 className="text-3xl font-semibold">Development sign-in</h1>

@@ -62,6 +62,9 @@ If port 3000 is occupied, set `WEB_PORT` in the ignored `.env` file.
 For private hosting, see the [deployment and recovery runbook](docs/deployment.md).
 For release verification and open production checks, see the [Phase 5 release report](docs/phase-5-release-report.md).
 
+The GitHub Pages workflow publishes a static interface preview without a data backend.
+It builds the web app with `NEXT_PUBLIC_PAGES_PREVIEW=1` and uploads only the static export.
+
 ## Quality commands
 
 ```text

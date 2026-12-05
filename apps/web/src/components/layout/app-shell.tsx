@@ -27,9 +27,11 @@ function getSidebarSnapshot() {
 export function AppShell({
   children,
   enterpriseUrl,
+  pagesPreview = false,
 }: {
   children: ReactNode;
   enterpriseUrl?: string;
+  pagesPreview?: boolean;
 }) {
   const pathname = usePathname();
   const { hrefWithFilters } = useFilters();
@@ -190,15 +192,23 @@ export function AppShell({
             <Search />
           </Button>
           <ThemeToggle />
-          <Link href="/sign-in" className="text-sm font-semibold text-primary hover:underline">
-            Session
-          </Link>
+          {!pagesPreview && (
+            <Link href="/sign-in" className="text-sm font-semibold text-primary hover:underline">
+              Session
+            </Link>
+          )}
         </header>
         <main
           id="main-content"
           tabIndex={-1}
           className="min-h-[calc(100svh-4.5rem)] p-4 sm:p-6 lg:p-8"
         >
+          {pagesPreview && (
+            <p className="mb-5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+              <strong className="text-foreground">Public interface preview.</strong> Live asset
+              data, reports, sign-in and Copilot require the private deployment.
+            </p>
+          )}
           {children}
           <CopilotPanel embedded={pathname === "/copilot"} />
         </main>
