@@ -639,6 +639,12 @@ test("loads coordinate coverage on the keyless map", async ({ page }) => {
 });
 
 test("zooms a DSS cluster, filters points, and opens the exact register link", async ({ page }) => {
+  const hitDiagnostics: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "debug" && message.text().startsWith("[map-hit] ")) {
+      hitDiagnostics.push(message.text());
+    }
+  });
   test.setTimeout(300_000);
   const coordinates = [
     (V1_MAP_EXTENT.xmin + V1_MAP_EXTENT.xmax) / 2,
@@ -745,7 +751,12 @@ test("zooms a DSS cluster, filters points, and opens the exact register link", a
   await expect(async () => {
     if (!(await heading.isVisible())) await map.click({ position: marker, timeout: 5_000 });
     await expect(heading).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 45_000, intervals: [1_000, 2_000] });
+  })
+    .toPass({ timeout: 45_000, intervals: [1_000, 2_000] })
+    .catch((error: unknown) => {
+      console.info(hitDiagnostics.join("\n"));
+      throw error;
+    });
   await expect(details.getByRole("link", { name: "Open register record" })).toHaveAttribute(
     "href",
     /\/assets\?.*row=1/,

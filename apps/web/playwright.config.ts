@@ -24,6 +24,7 @@ export default defineConfig({
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     env: {
+      NEXT_PUBLIC_MAP_HIT_DIAGNOSTICS: "1",
       NEXT_PUBLIC_API_BASE_URL: "http://api.test/api/v1",
       ARCGIS_ENTERPRISE_URL: "https://portal.test/portal/home/",
     },

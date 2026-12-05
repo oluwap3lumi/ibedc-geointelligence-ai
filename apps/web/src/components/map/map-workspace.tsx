@@ -305,12 +305,33 @@ export function MapWorkspace() {
       const include = [visible ? layer : null, demoVisible ? demoLayer : null].filter(
         (candidate) => candidate !== null,
       );
+      const diagnose = (stage: string, details?: object) => {
+        if (
+          process.env.NODE_ENV === "development" &&
+          process.env.NEXT_PUBLIC_MAP_HIT_DIAGNOSTICS === "1"
+        ) {
+          console.debug("[map-hit] " + JSON.stringify({ stage, ...details }));
+        }
+      };
+      diagnose("click", { layers: include.length });
       if (!include.length) return;
       void view
         .hitTest(event, { include })
         .then(({ results }) => {
-          if (!current || clickId !== click || layer !== layerRef.current) return;
+          if (!current || clickId !== click || layer !== layerRef.current) {
+            diagnose("stale", {
+              current,
+              latestClick: clickId === click,
+              sameLayer: layer === layerRef.current,
+            });
+            return;
+          }
           const hit = results.find((result) => result.type === "graphic");
+          diagnose("hit", {
+            results: results.length,
+            graphic: Boolean(hit),
+            aggregate: hit?.graphic.isAggregate === true,
+          });
           setDemoDetails(undefined);
           if (hit?.type === "graphic" && demoLayer && hit.graphic.layer === demoLayer) {
             const label: unknown = hit.graphic.attributes?.label;
@@ -332,9 +353,12 @@ export function MapWorkspace() {
           }
           const rowId: unknown =
             hit?.type === "graphic" ? hit.graphic.attributes?.row_id : undefined;
-          setAsset(featuresRef.current.find((feature) => feature.properties.row_id === rowId));
+          const asset = featuresRef.current.find((feature) => feature.properties.row_id === rowId);
+          diagnose("lookup", { idType: typeof rowId, matched: Boolean(asset) });
+          setAsset(asset);
         })
         .catch(() => {
+          diagnose("error");
           if (current && clickId === click) setAsset(undefined);
         });
     });

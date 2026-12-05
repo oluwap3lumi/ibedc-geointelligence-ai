@@ -113,15 +113,15 @@ jobs:
       - name: Unit tests
         working-directory: apps/web
         run: npm run test:run
-      - name: Production build
-        working-directory: apps/web
-        run: npm run build
       - name: Install Chromium
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
       - name: Browser smoke test
         working-directory: apps/web
         run: npm run test:e2e
+      - name: Production build
+        working-directory: apps/web
+        run: npm run build
       - name: Retain synthetic browser failure traces
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
