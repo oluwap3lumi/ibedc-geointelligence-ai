@@ -36,7 +36,8 @@ GRANT SELECT ON alembic_version, asset_dss, data_quality_issue, ingest_batch TO 
 SQL
 "${compose[@]}" up -d --wait --wait-timeout 180
 
-python3 - <<'PY'
+verify_deployment() {
+    python3 - <<'PY'
 import json
 import os
 import re
@@ -68,3 +69,31 @@ for suffix in ("css", "js"):
         assert response.read(1), f"Empty {suffix} asset"
 print("Production migrations, readiness, access gate, and web assets passed")
 PY
+}
+
+verify_deployment
+
+if [[ -n ${IBEDC_ROLLBACK_API_IMAGE:-} || -n ${IBEDC_ROLLBACK_WEB_IMAGE:-} ]]; then
+    : "${IBEDC_ROLLBACK_API_IMAGE:?Set both rollback image references}"
+    : "${IBEDC_ROLLBACK_WEB_IMAGE:?Set both rollback image references}"
+    db_container=$("${compose[@]}" ps -q db)
+    migration_revision=$("${compose[@]}" exec -T db psql -XAt -v ON_ERROR_STOP=1 \
+        -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c 'SELECT version_num FROM alembic_version')
+
+    export IBEDC_API_IMAGE="$IBEDC_ROLLBACK_API_IMAGE"
+    export IBEDC_WEB_IMAGE="$IBEDC_ROLLBACK_WEB_IMAGE"
+    "${compose[@]}" up -d --no-deps --force-recreate --wait --wait-timeout 180 api web
+
+    [[ -n "$db_container" && "$db_container" == "$("${compose[@]}" ps -q db)" ]]
+    [[ -n "$migration_revision" && "$migration_revision" == "$("${compose[@]}" exec -T db \
+        psql -XAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+        -c 'SELECT version_num FROM alembic_version')" ]]
+    for service in api web; do
+        image_var="IBEDC_${service^^}_IMAGE"
+        container=$("${compose[@]}" ps -q "$service")
+        [[ "$(docker inspect --format '{{.Image}}' "$container")" == \
+            "$(docker image inspect --format '{{.Id}}' "${!image_var}")" ]]
+    done
+    verify_deployment
+    printf 'Rollback passed with the original PostGIS container at migration %s\n' "$migration_revision"
+fi

@@ -3,6 +3,12 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      rehearse_rollback:
+        description: Rehearse rollback to the pinned prior images on synthetic PostGIS
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -145,7 +151,24 @@ jobs:
           for app in api web; do
             docker build --target production --tag "ibedc-${app}:ci" "apps/${app}"
           done
+      - name: Check out schema-compatible rollback revision
+        if: inputs.rehearse_rollback
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: be22797656dc703ff046a35e0c415d9ee070f371
+          path: rollback-source
+          persist-credentials: false
+      - name: Build prior production images
+        if: inputs.rehearse_rollback
+        run: |
+          diff -r apps/api/app/db/migrations/versions rollback-source/apps/api/app/db/migrations/versions
+          for app in api web; do
+            docker build --target production --tag "ibedc-${app}:rollback" "rollback-source/apps/${app}"
+          done
       - name: Smoke test the synthetic production deployment
+        env:
+          IBEDC_ROLLBACK_API_IMAGE: ${{ inputs.rehearse_rollback && 'ibedc-api:rollback' || '' }}
+          IBEDC_ROLLBACK_WEB_IMAGE: ${{ inputs.rehearse_rollback && 'ibedc-web:rollback' || '' }}
         run: bash scripts/smoke-production.sh
       - name: Scan image for fixable high and critical vulnerabilities
         if: ${{ !cancelled() && steps.build_images.outcome == 'success' }}

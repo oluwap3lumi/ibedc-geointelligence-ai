@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Deployment
 
+- Add a manually triggered CI rehearsal for rollback to a schema-compatible image pair.
 - Add a GitHub Pages build for the public interface preview.
 
 ### Documentation

@@ -134,5 +134,10 @@ verification. [Production image scan run](https://github.com/oluwap3lumi/ibedc-g
 The CI deployment smoke check starts both production images with an empty, isolated PostGIS
 database and a synthetic read-only API login. It verifies migration ordering, readiness,
 the anonymous register access gate, and delivery of CSS and JavaScript from the web image.
-It uses the same images as the container scan. Restore and earlier-image rollback are
-separate checks.
+It uses the same images as the container scan.
+
+For the synthetic rollback rehearsal, run the CI workflow manually with
+`rehearse_rollback=true`. It builds the candidate images and the pinned earlier pair
+from commit `be22797`, checks that the migration files match, and swaps both application
+containers on the original PostGIS container. It verifies the image IDs, migration
+revision, readiness, anonymous access denial, and static assets after the swap.
