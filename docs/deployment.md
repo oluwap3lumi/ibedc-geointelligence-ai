@@ -128,8 +128,7 @@ style on the keyless map. A clean production build with the verified rule still
 reached about 6.6 GiB of compiler resident memory and was stopped at 210 MiB of
 remaining Docker swap after approximately 19 minutes. Docker stayed responsive.
 GitHub Actions subsequently built both patched production images and passed both
-vulnerability scans. The full-stack smoke check and earlier-image rollback still await
-verification. [Production image scan run](https://github.com/oluwap3lumi/ibedc-geointelligence-ai/actions/runs/46849789451)
+vulnerability scans. [Production image scan run](https://github.com/oluwap3lumi/ibedc-geointelligence-ai/actions/runs/46849789451)
 
 The CI deployment smoke check starts both production images with an empty, isolated PostGIS
 database and a synthetic read-only API login. It verifies migration ordering, readiness,
@@ -141,3 +140,9 @@ For the synthetic rollback rehearsal, run the CI workflow manually with
 from commit `be22797`, checks that the migration files match, and swaps both application
 containers on the original PostGIS container. It verifies the image IDs, migration
 revision, readiness, anonymous access denial, and static assets after the swap.
+
+On 8 December 2026, candidate `abb1879` rolled back to `be22797` in Linux CI.
+Both production deployments passed the checks against the original synthetic database
+at migration `20261201_0002`. This rehearsal covers an application rollback on a
+compatible schema. The selected hosting environment still needs its own rehearsal.
+[Rollback rehearsal run](https://github.com/oluwap3lumi/ibedc-geointelligence-ai/actions/runs/47982244287)
